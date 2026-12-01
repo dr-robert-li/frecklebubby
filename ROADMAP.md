@@ -142,10 +142,10 @@ Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. Th
   bottom bar stays and its tabs stay in the centre. Sheets get a maximum width.
 - [x] 3. **Panels as components.** The chat, the insights and the day and night plan are part of the assistant
   screen today. Move each to its own component, with no change to the assistant screen.
-- [ ] 4. **Home.** Left column: the timers, the next sleep, the "What happened?" field and the tiles. The other
+- [x] 4. **Home.** Left column: the timers, the next sleep, the "What happened?" field and the tiles. The other
   room: the panels Today, Day and night plan, Insights with the week pattern, and Assistant (the full chat). The
   chat on Home and the chat on the assistant screen show the same conversation.
-- [ ] 5. **The panel selection.** Each panel can be shown or hidden. The selection is kept on the device.
+- [x] 5. **The panel selection.** Each panel can be shown or hidden. The selection is kept on the device.
 - [ ] 6. **History.** The week pattern and the selected day side by side.
 - [ ] 7. **Reports.** The charts in two columns. The growth chart uses the full width.
 - [ ] 8. **Assistant.** The chat and the selected tab (Insights, Sleep plan or Milestones) side by side.

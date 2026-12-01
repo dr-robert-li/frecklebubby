@@ -1,8 +1,16 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { api } from '#lib/api.ts';
 	import { app, child, serverNow, units, wording } from '#lib/app.svelte.ts';
+	import Chat from '#lib/Chat.svelte';
+	import DayNightPlan from '#lib/DayNightPlan.svelte';
+	import Insights from '#lib/Insights.svelte';
+	import Pattern from '#lib/Pattern.svelte';
+	import Sheet from '#lib/Sheet.svelte';
+	import { layout as screen } from '#lib/wide.svelte.ts';
 	import CrySheet from '#lib/CrySheet.svelte';
 	import EntrySheet from '#lib/EntrySheet.svelte';
-	import { fmtAgo, fmtDur, fmtTime, fmtUnit } from '#lib/format.svelte.ts';
+	import { addDays, fmtAgo, fmtDur, fmtTime, fmtUnit, localDay } from '#lib/format.svelte.ts';
 	import Icon from '#lib/Icon.svelte';
 	import NlBox from '#lib/NlBox.svelte';
 	import TimerCard from '#lib/TimerCard.svelte';
@@ -12,6 +20,36 @@
 
 	let sheet = $state<{ type: EntryType; entry?: Entry } | null>(null);
 	let cryHelp = $state(false);
+
+	// --- panels of the wide layout (Tablet Mode): the person shows or hides each one, on this device ---
+	const PANELS = [['today', 'Today'], ['plan', 'Day and night plan'], ['insights', 'Insights and the week'], ['chat', 'Assistant']] as const;
+	const PANEL_KEY = 'fb.panels';
+	const panels = $state<Record<string, boolean>>({ today: true, plan: true, insights: true, chat: true });
+	try {
+		Object.assign(panels, JSON.parse(localStorage.getItem(PANEL_KEY) || '{}'));
+	} catch {
+		/* default: all panels */
+	}
+	let panelEdit = $state(false);
+	function setPanel(k: string, on: boolean) {
+		panels[k] = on;
+		try {
+			localStorage.setItem(PANEL_KEY, JSON.stringify(panels));
+		} catch {
+			/* this visit only */
+		}
+	}
+	const wide = $derived(screen.wide);
+	// the last 7 days, for the week pattern in the insights panel
+	const weekDays = $derived(Array.from({ length: 7 }, (_, i) => addDays(localDay(), -i)));
+	let week = $state<Entry[]>([]);
+	$effect(() => {
+		const c = child();
+		void app.today.length; // a new entry of today also changes the week
+		if (!c || !wide || !panels.insights) return;
+		const q = new URLSearchParams({ from: `${addDays(localDay(), -7)}T00:00`, to: `${addDays(localDay(), 1)}T00:00`, limit: '1000' });
+		api<Entry[]>(`/children/${c.id}/entries?${q}`).then((r) => (week = r), () => {});
+	});
 	// --- cards: each one has a size and a place, set by the parent on this device (hold a card to change) ---
 	type Size = 'small' | 'large' | 'wide';
 	type Layout = { order: string[]; size: Record<string, Size> };
@@ -167,6 +205,8 @@
 
 {#if child()}
 	{@const c = child()!}
+	<div class="home" class:wide>
+	<div class="log">
 	{#each s?.timers ?? [] as t (t.type + (t.data.kind ?? ''))}
 		<TimerCard timer={t} childId={c.id} />
 	{/each}
@@ -221,7 +261,11 @@
 		</div>
 	{/if}
 
-	{#if s}
+	</div>
+
+	<div class="side">
+	<div class="panels">
+	{#if s && (!wide || panels.today)}
 		{@const d = s.today}
 		<section class="card">
 			<h2>Today</h2>
@@ -235,6 +279,46 @@
 			<Timeline entries={app.today} onpick={(e) => (sheet = { type: e.type, entry: e })} empty="Nothing logged today. Tap a tile above to start." />
 		</section>
 	{/if}
+	{#if wide}
+		{#if panels.plan}
+			<div class="panel">
+				<DayNightPlan brief />
+				<a class="more small" href="/assistant?tab=plan">The full plan</a>
+			</div>
+		{/if}
+		{#if panels.insights}
+			<div class="panel">
+				<section class="card" aria-label="The last 7 days">
+					<h2>The last 7 days</h2>
+					<Pattern days={weekDays} entries={week} tall={false} onpick={() => goto('/history')} />
+				</section>
+				<Insights />
+			</div>
+		{/if}
+		{#if panels.chat}
+			<div class="panel chatpanel">
+				<h2 class="sr-only">Assistant</h2>
+				<Chat />
+			</div>
+		{/if}
+		{#if !PANELS.some(([k]) => panels[k])}<p class="empty card">All panels are hidden. Select "Panels" to show them.</p>{/if}
+	{/if}
+	</div>
+	{#if wide}
+		<div class="panelbar"><button class="ghost small" onclick={() => (panelEdit = true)}><Icon name="settings" size={18} /> Panels</button></div>
+	{/if}
+	</div>
+	</div>
+
+	{#if panelEdit}
+		<Sheet title="Panels on Home" onclose={() => (panelEdit = false)}>
+			<p class="muted small">Select what Home shows on a wide screen. This setting is for this device only.</p>
+			{#each PANELS as [k, l] (k)}
+				<label class="check"><input type="checkbox" checked={panels[k]} onchange={(e) => setPanel(k, e.currentTarget.checked)} /> {l}</label>
+			{/each}
+			<button class="wide" onclick={() => (panelEdit = false)}>Done</button>
+		</Sheet>
+	{/if}
 
 	{#if sheet}
 		<EntrySheet type={sheet.type} entry={sheet.entry} childId={c.id} onclose={() => (sheet = null)} />
@@ -245,6 +329,54 @@
 {/if}
 
 <style>
+	/* Tablet Mode: the tiles on the left, the panels in the other room. The order in the source is the phone order. */
+	.home.wide {
+		display: grid;
+		grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+		gap: 0 20px;
+		align-items: start;
+	}
+	.side {
+		min-width: 0;
+	}
+	/* columns: the panels fill two columns from the top, also when a panel is hidden */
+	.home.wide .panels {
+		columns: 2 300px;
+		column-gap: 20px;
+	}
+	.home.wide .panels > :global(*) {
+		break-inside: avoid;
+	}
+	.panelbar {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: 8px;
+	}
+	.panel {
+		min-width: 0;
+		position: relative;
+	}
+	.more {
+		display: block;
+		margin: -6px 0 14px 16px;
+		font-weight: 700;
+	}
+	/* a long conversation moves in its panel, not the full page */
+	.chatpanel :global(.msgs) {
+		max-height: 46vh;
+		overflow-y: auto;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 48px;
+		font-weight: 700;
+	}
+	.check input {
+		width: 22px;
+		height: 22px;
+	}
 	.next {
 		display: flex;
 		gap: 12px;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, runJob, softMessage } from '#lib/api.ts';
 	import SleepTraining from '#lib/SleepTraining.svelte';
 	import { onCommand } from '#lib/voice.svelte.ts';
@@ -11,7 +12,10 @@
 	import Insights from '#lib/Insights.svelte';
 	import SourceSheet, { type Citation } from '#lib/SourceSheet.svelte';
 
-	let tab = $state<'ask' | 'insights' | 'plan' | 'milestones'>('ask');
+	const TABS = ['ask', 'insights', 'plan', 'milestones'] as const;
+	// a link can open one tab: /assistant?tab=plan
+	const want = page.url.searchParams.get('tab') as (typeof TABS)[number];
+	let tab = $state<(typeof TABS)[number]>(TABS.includes(want) ? want : 'ask');
 	let source = $state<Citation | null>(null);
 	let regimePlan = $state<DayNightPlan>();
 

@@ -24,7 +24,7 @@
 	{#if regime}
 		<p class="muted small">One typical 24 hours for {child()?.name}, {regime.age_band}. {regime.basis === 'own' ? `The start point is ${child()?.name}'s own logs of the last ${regime.days} days.` : regime.basis === 'mixed' ? `From ${child()?.name}'s logs and typical times for the age.` : 'From typical times for the age.'}</p>
 		{#if regime.confidence === 'low'}<p class="notice">{regime.notes[0].text}</p>{/if}
-		{#if regime.nudges.length}
+		{#if regime.nudges.length && !brief}
 			<div class="steps" role="note" aria-label="Steps and checks in this plan">
 				<h3>Steps and checks in this plan</h3>
 				{#each regime.nudges as n, i (i)}
@@ -43,7 +43,7 @@
 				</li>
 			{/each}
 		</ol>
-		{#if regime.facts.length}
+		{#if regime.facts.length && !brief}
 			<h3>{child()?.name}'s numbers</h3>
 			<dl class="facts">
 				{#each regime.facts as f (f.key)}
@@ -54,6 +54,7 @@
 				{/each}
 			</dl>
 		{/if}
+		{#if !brief}
 		<h3>Good to know</h3>
 		<ul class="notes">
 			{#each regime.notes as n, i (i)}
@@ -61,6 +62,7 @@
 			{/each}
 		</ul>
 		<Cites list={regime.sources} />
+		{/if}
 	{:else if regime === undefined && !regimeError}
 		<p class="muted">Loading…</p>
 	{/if}
