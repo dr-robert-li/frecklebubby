@@ -59,11 +59,13 @@
 
 <svelte:head><title>Reports · Frecklebubby</title></svelte:head>
 
+<div class="top">
 <h1>Reports</h1>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-<SupportReport />
+<div class="support"><SupportReport /></div>
 
+<div class="period">
 <div class="seg" role="group" aria-label="Period">
 	<button aria-pressed={span === 7} onclick={() => (span = 7)}>Week</button>
 	<button aria-pressed={span === 30} onclick={() => (span = 30)}>Month</button>
@@ -74,7 +76,10 @@
 	<button class="icon" aria-label="Later {period}" disabled={end >= localDay()} onclick={() => (end = addDays(end, span) > localDay() ? localDay() : addDays(end, span))}><Icon name="right" /></button>
 </div>
 <p class="small muted">The dotted line in each chart is the average of a day. Days before the first logged day do not count.</p>
+</div>
+</div>
 
+<div class="charts">
 {#if report}
 	<section class="card">
 		<BarChart title="Sleep (hours)" {labels} fmt={(v) => `${Math.round(v * 10) / 10} h`}
@@ -135,6 +140,8 @@
 	<p class="empty">Loading…</p>
 {/if}
 
+</div>
+
 <section class="card">
 	<h2>Growth</h2>
 	<div class="seg" role="group" aria-label="Measurement">
@@ -163,6 +170,22 @@
 </section>
 
 <style>
+	/* Tablet Mode: the charts in two columns; the controls keep a width that is easy to use */
+	:global(html[data-wide]) .top {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 20px;
+		align-items: start;
+	}
+	:global(html[data-wide]) .top > :global(:not(.support, .period)) {
+		grid-column: 1 / -1;
+	}
+	:global(html[data-wide]) .charts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 20px;
+		align-items: start;
+	}
 	.week {
 		margin: 4px 0 12px;
 	}

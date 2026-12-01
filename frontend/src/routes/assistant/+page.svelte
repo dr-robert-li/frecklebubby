@@ -11,12 +11,16 @@
 	import Icon from '#lib/Icon.svelte';
 	import Insights from '#lib/Insights.svelte';
 	import SourceSheet, { type Citation } from '#lib/SourceSheet.svelte';
+	import { layout } from '#lib/wide.svelte.ts';
 
 	const TABS = ['ask', 'insights', 'plan', 'milestones'] as const;
 	// a link can open one tab: /assistant?tab=plan
 	const want = page.url.searchParams.get('tab') as (typeof TABS)[number];
 	let tab = $state<(typeof TABS)[number]>(TABS.includes(want) ? want : 'ask');
 	let source = $state<Citation | null>(null);
+	// Tablet Mode: the chat stays on the left, and the tabs select what is next to it
+	const wide = $derived(layout.wide);
+	const side = $derived(wide && tab === 'ask' ? 'insights' : tab);
 	let regimePlan = $state<DayNightPlan>();
 
 	// --- the sleep plan in words, milestones ---
@@ -74,17 +78,20 @@
 {/snippet}
 
 <h1>Assistant</h1>
+<div class="asst" class:wide>
+{#if wide}<div class="left"><Chat /></div>{/if}
+<div class="right">
 <div class="seg tabs" role="tablist" aria-label="Assistant sections">
-	{#each [['ask', 'Ask'], ['insights', 'Insights'], ['plan', 'Sleep plan'], ['milestones', 'Milestones']] as [k, l] (k)}
-		<button role="tab" aria-selected={tab === k} onclick={() => (tab = k as typeof tab)}>{l}</button>
+	{#each [['ask', 'Ask'], ['insights', 'Insights'], ['plan', 'Sleep plan'], ['milestones', 'Milestones']].filter(([k]) => !wide || k !== 'ask') as [k, l] (k)}
+		<button role="tab" aria-selected={side === k} onclick={() => (tab = k as typeof tab)}>{l}</button>
 	{/each}
 </div>
 
-{#if tab === 'ask'}
+{#if side === 'ask'}
 	<Chat />
-{:else if tab === 'insights'}
+{:else if side === 'insights'}
 	<Insights />
-{:else if tab === 'plan'}
+{:else if side === 'plan'}
 	<DayNightPlan bind:this={regimePlan} />
 	<SleepTraining onchange={() => regimePlan?.reload()} />
 	<section class="card" aria-label="Sleep plan">
@@ -138,9 +145,27 @@
 	</section>
 {/if}
 
+</div>
+</div>
+
 {#if source}<SourceSheet {source} onclose={() => (source = null)} />{/if}
 
 <style>
+	.asst.wide {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 20px;
+		align-items: start;
+	}
+	/* the chat stays in view when the other column is long */
+	.asst.wide .left {
+		position: sticky;
+		top: 12px;
+	}
+	.asst.wide .left :global(.msgs) {
+		max-height: calc(100vh - 420px);
+		overflow-y: auto;
+	}
 	.tabs {
 		margin-bottom: 14px;
 	}

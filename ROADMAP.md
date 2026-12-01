@@ -146,14 +146,14 @@ Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. Th
   room: the panels Today, Day and night plan, Insights with the week pattern, and Assistant (the full chat). The
   chat on Home and the chat on the assistant screen show the same conversation.
 - [x] 5. **The panel selection.** Each panel can be shown or hidden. The selection is kept on the device.
-- [ ] 6. **History.** The week pattern and the selected day side by side.
-- [ ] 7. **Reports.** The charts in two columns. The growth chart uses the full width.
-- [ ] 8. **Assistant.** The chat and the selected tab (Insights, Sleep plan or Milestones) side by side.
-- [ ] 9. **Notifications and Settings.** Lists in two columns where that helps. Forms keep a width that is easy to
+- [x] 6. **History.** The week pattern and the selected day side by side.
+- [x] 7. **Reports.** The charts in two columns. The growth chart uses the full width.
+- [x] 8. **Assistant.** The chat and the selected tab (Insights, Sleep plan or Milestones) side by side.
+- [x] 9. **Notifications and Settings.** Lists in two columns where that helps. Forms keep a width that is easy to
   read.
 - [ ] 10. **Access.** Touch targets, keyboard use and the order for a screen reader stay correct. The order in
   the page source is the order of the phone layout.
-- [ ] 11. **Tests.** Playwright at a tablet size (1180 × 820) and a desktop size (1440 × 900). One test that an
+- [x] 11. **Tests.** Playwright at a tablet size (1180 × 820) and a desktop size (1440 × 900). One test that an
   iPad in portrait (820 × 1180) keeps the phone layout. One test of the setting that forces the phone layout.
   The present tests at the phone size must pass with no change.
 - [ ] 12. **Docs.** New screenshots, a page in `docs/`, the README, the landing page and the changelog.

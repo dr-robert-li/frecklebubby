@@ -59,6 +59,10 @@
 </section>
 
 <style>
+	/* Tablet Mode: a list with a width that is easy to read */
+	:global(html[data-wide]) section {
+		max-width: 720px;
+	}
 	.note {
 		width: 100%;
 		background: transparent;

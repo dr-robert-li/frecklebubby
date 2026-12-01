@@ -44,6 +44,12 @@
 {#if app.config?.auth_mode === 'clerk'}<button class="ghost wide" onclick={signOut}>Sign out</button>{/if}
 
 <style>
+	/* Tablet Mode: the list in two columns */
+	:global(html[data-wide]) .menu {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 12px;
+	}
 	.menu {
 		padding: 6px;
 	}

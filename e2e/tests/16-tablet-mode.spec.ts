@@ -40,6 +40,46 @@ test.describe('tablet in landscape', () => {
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
 	});
 
+	test('History shows the week and one day side by side', async ({ page, family }) => {
+		await page.goto('/');
+		await openTile(page, 'Bottle');
+		await page.getByRole('dialog').getByLabel('Amount (ml)').fill('120');
+		await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+		await page.goto('/history');
+		await page.getByRole('button', { name: 'Week', exact: true }).click();
+		const dayCard = page.getByRole('region', { name: 'The selected day' });
+		await expect(dayCard.getByRole('button', { name: /Edit Bottle/ })).toContainText('120 ml');
+		// a row of the pattern selects its day; the view stays
+		await page.locator('button.day').nth(1).click();
+		await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
+		await expect(dayCard).toContainText('Nothing logged on this day.');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(TABLET.width);
+		await shot(page, 'tablet-4-history', false, 'm20');
+	});
+
+	test('Reports, Assistant and Settings use the width', async ({ page, family }) => {
+		await page.goto('/reports');
+		const charts = page.locator('.charts > section');
+		await expect(charts.nth(1)).toBeVisible();
+		expect((await charts.nth(0).boundingBox())!.y).toBe((await charts.nth(1).boundingBox())!.y); // two columns
+		await shot(page, 'tablet-5-reports', false, 'm20');
+
+		await page.goto('/assistant');
+		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Ask' })).toHaveCount(0); // the chat is always in view
+		await expect(page.getByRole('tab', { name: 'Insights' })).toHaveAttribute('aria-selected', 'true');
+		await page.getByRole('tab', { name: 'Sleep plan' }).click();
+		await expect(page.getByRole('region', { name: 'Day and night plan' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(TABLET.width);
+		await shot(page, 'tablet-6-assistant', false, 'm20');
+
+		await page.goto('/settings');
+		const links = page.getByRole('navigation', { name: 'Settings' }).getByRole('link');
+		expect((await links.nth(0).boundingBox())!.y).toBe((await links.nth(1).boundingBox())!.y);
+		await shot(page, 'tablet-7-settings', false, 'm20');
+	});
+
 	test('the setting forces the phone layout', async ({ page, family }) => {
 		await page.goto('/settings/appearance');
 		await page.getByRole('button', { name: 'Phone layout' }).click();
