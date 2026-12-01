@@ -53,6 +53,21 @@ size of the phone screen in the tests (1082 x 2202).
 What the tests do not prove yet: a carer invite and a refused email with a real Clerk account, push notifications on a real phone (headless Chromium has no push service), and import from a real Huckleberry
 account.
 
+## Tablet Mode (the wide layout)
+
+`frontend/src/lib/wide.svelte.ts` holds one state, `layout.wide`. It is true when the window is 960 px or wider
+and the person did not select "Phone layout" in **Settings > Appearance**. The same value is the attribute
+`data-wide` on `<html>`.
+
+- In a component, use `layout.wide` to show or hide a part, or `:global(html[data-wide])` in its CSS.
+- Do not use a width media query for the layout: the setting of the person must win.
+- Keep the order of the page source the same as the phone layout. Change the place with CSS grid or columns.
+- A screen with a wide layout is in the list `WIDE` in `frontend/src/routes/+layout.svelte`. The other screens
+  (forms) keep the phone width.
+- The Home panels are components that the assistant screen also uses: `Chat`, `Insights`, `DayNightPlan`,
+  and `Pattern`. The panel selection is in `localStorage` (`fb.panels`).
+- The tests are in `e2e/tests/16-tablet-mode.spec.ts`, at 1180 × 820, 1440 × 900 and 820 × 1180.
+
 ## Plug-ins
 
 A plug-in is an extra Python package that is installed with the app. It is for a server that needs a function that
