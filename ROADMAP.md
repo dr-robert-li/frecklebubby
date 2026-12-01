@@ -135,10 +135,10 @@ Decided:
 
 Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. The release is 0.10.0.
 
-- [ ] 1. **The mode switch.** One state `wide` from the width of the window (start value: 960 px, so that an iPad
+- [x] 1. **The mode switch.** One state `wide` from the width of the window (start value: 960 px, so that an iPad
   in portrait keeps the phone layout). A setting in **Settings > Appearance** forces the phone layout. The value
   is kept on the device.
-- [ ] 2. **The frame.** In wide mode, the header and the content use the width of the window, to a maximum. The
+- [x] 2. **The frame.** In wide mode, the header and the content use the width of the window, to a maximum. The
   bottom bar stays and its tabs stay in the centre. Sheets get a maximum width.
 - [ ] 3. **Panels as components.** The chat, the insights and the day and night plan are part of the assistant
   screen today. Move each to its own component, with no change to the assistant screen.
