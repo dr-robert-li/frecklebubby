@@ -140,7 +140,7 @@ Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. Th
   is kept on the device.
 - [x] 2. **The frame.** In wide mode, the header and the content use the width of the window, to a maximum. The
   bottom bar stays and its tabs stay in the centre. Sheets get a maximum width.
-- [ ] 3. **Panels as components.** The chat, the insights and the day and night plan are part of the assistant
+- [x] 3. **Panels as components.** The chat, the insights and the day and night plan are part of the assistant
   screen today. Move each to its own component, with no change to the assistant screen.
 - [ ] 4. **Home.** Left column: the timers, the next sleep, the "What happened?" field and the tiles. The other
   room: the panels Today, Day and night plan, Insights with the week pattern, and Assistant (the full chat). The
