@@ -650,7 +650,7 @@ class ConfigOut(BaseModel):
 class RegimeRow(BaseModel):
     time: str = Field(description="Start, HH:MM, local time")
     end: str | None = Field(None, description="End of a sleep block, HH:MM")
-    kind: Literal["nap", "night", "feed"] = Field(description="nap = a sleep in the day; night = sleep at night")
+    kind: Literal["nap", "night"] = Field(description="nap = a sleep in the day; night = sleep at night")
     label: str
     part: Literal["day", "night"]
     basis: Literal["own", "mixed", "age"] = Field(description="own = the child's logs; age = typical for the age; mixed = both")
@@ -669,8 +669,11 @@ class RegimeFact(BaseModel):
     basis: Literal["own", "mixed", "age"]
     samples: int
     usual: str | None = Field(None, description="The child's own usual range")
-    common: str | None = Field(None, description="The range that is common for the age. Not a target.")
-    outside: bool = Field(description="The child's own value is outside the common range")
+    common: str | None = Field(None, description="The range for the age")
+    range_label: str | None = Field(None, description='"Recommended" (a guideline recommends the range) or '
+                                    '"Typical at this age" (a measured range, not a target)')
+    outside: bool = Field(description="The child's own value is outside the range")
+    action: str | None = Field(None, description="What to do. Only when the value is outside the range.")
 
 
 class RegimeNote(BaseModel):
@@ -689,7 +692,7 @@ class RegimeOut(BaseModel):
     """The day and night plan: one typical 24 hours, calculated from the child's last 14 days and the age."""
     age_band: str
     mode: Literal["clock", "rhythm"] = Field(description="rhythm = a young baby with no fixed day and night yet: "
-                                             "one typical day as a chain of cycles (wake, feed, awake time, sleep)")
+                                             "one typical day as a chain of cycles (wake, awake time, sleep)")
     basis: Literal["own", "mixed", "age"]
     confidence: Literal["normal", "low"] = Field(description="low = the logs do not fit a pattern that the calculator "
                                                  "knows: a rough guide, and no steps")
@@ -700,7 +703,7 @@ class RegimeOut(BaseModel):
     training: bool = Field(False, description="Sleep training runs: the plan takes no step at bedtime")
     usual_bedtime: float | None = Field(None, description="The usual start of the night sleep in the logs, minutes "
                                         "after midnight (above 1440 = after midnight). None with no logs.")
-    schedule: list[RegimeRow] = Field(description="Sleep blocks and feeds from the morning, in the order of the clock")
+    schedule: list[RegimeRow] = Field(description="Sleep blocks from the morning, in the order of the clock")
     nudges: list[RegimeNote] = Field(description="The small steps toward best practice that this plan takes, and why")
     facts: list[RegimeFact]
     notes: list[RegimeNote]

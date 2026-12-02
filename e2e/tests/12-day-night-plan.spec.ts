@@ -1,4 +1,4 @@
-// The day and night plan: the app calculates one typical 24 hours as a timeline of sleep blocks and feeds.
+// The day and night plan: the app calculates one typical 24 hours as a timeline of sleep blocks.
 // The start point is the child's own logs; then one small step toward best practice. No AI model is necessary.
 import type { APIRequestContext } from '@playwright/test';
 import { expect, local, setAge, shot, test } from './fixtures';
@@ -13,7 +13,7 @@ async function seed(api: APIRequestContext, childId: number, days: number, sleep
 	}
 }
 
-test('5 months: typical times first, then the child\'s own sleep blocks with the feeds of the day and the night', async ({ page, api, family }) => {
+test('5 months: typical times first, then the child\'s own sleep blocks with a summary of the feeds', async ({ page, api, family }) => {
 	await setAge(api, family.childId, 150);
 	await page.goto('/assistant');
 	await page.getByRole('tab', { name: 'Sleep plan' }).click();
@@ -30,9 +30,12 @@ test('5 months: typical times first, then the child\'s own sleep blocks with the
 	await expect(plan).toContainText('own logs of the last 14 days');
 	await expect(plan.locator('.schedule li')).toHaveText([
 		// all times are on the grid of 15 minutes
-		/06:15\s*Feed/, /08:30\s*Nap time 1 to 09:30/, /09:45\s*Feed/, /12:00\s*Nap time 2 to 13:15/, /13:15\s*Feed/, /15:30\s*Nap time 3 to 16:00/, /16:15\s*Feed/,
-		/19:00\s*Feed/, /19:30\s*Night sleep to 06:15/, /23:00\s*Feed/, /03:15\s*Feed/
+		/08:30\s*Nap time 1 to 09:30/, /12:00\s*Nap time 2 to 13:15/, /15:30\s*Nap time 3 to 16:00/, /19:30\s*Night sleep to 06:15/
 	]);
+	// The plan has no feed rows. The feeds are a note, and each number shows next to the range for the age.
+	await expect(plan).toContainText('feeds in 24 hours, and about 2 of them at night');
+	await expect(plan.locator('.facts')).toContainText('Recommended: 12 hours to 16 hours');
+	await expect(plan.locator('.facts')).toContainText('Typical at this age:');
 	await expect(plan.getByRole('note', { name: 'Steps and checks in this plan' })).toHaveCount(0);
 	await expect(plan.locator('.facts')).toContainText('Feeds at night');
 	await shot(page, '12-plan-own');
@@ -72,12 +75,11 @@ test('a young baby: a chain of cycles from the morning wake, one sleep a little 
 	await expect(steps).toContainText('The plan does not add a feed');
 	// The logs have nothing between 10:00 and 17:00. The chain goes on with the usual awake time and the usual sleep.
 	await expect(plan.locator('.schedule li.nap, .schedule li.night')).toHaveCount(7);
-	await expect(plan.locator('.schedule li').first()).toContainText('Feed'); // the day starts with the feed at the morning wake
+	await expect(plan.locator('.schedule li')).toHaveCount(7); // no feed rows
+	await expect(plan.locator('.notes li').first()).toContainText('is still figuring out their sleep patterns');
 	await expect(plan.locator('.schedule li.changed')).toHaveCount(1); // the sleep. The plan adds no feed.
 	await expect(plan.locator('.schedule li.nap.changed, .schedule li.night.changed')).toContainText('Starts 15 minutes earlier');
-	await expect(plan.locator('.schedule li.feed.changed')).toHaveCount(0);
-	await expect(plan.locator('.schedule li.feed')).toHaveCount(7); // one feed for each cycle of the chain
-	await expect(plan.locator('.facts')).toContainText('8 to 12 (recommended for the first weeks)');
+	await expect(plan.locator('.facts')).toContainText('Recommended: 8 to 12');
 	await expect(plan).toContainText('no fixed day and night yet');
 	await shot(page, '12-plan-young');
 	await page.screenshot({ path: `recordings/m2/screens/12-plan-young-full.png`, fullPage: true });

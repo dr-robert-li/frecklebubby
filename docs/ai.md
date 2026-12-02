@@ -32,7 +32,8 @@ must support JSON schema output (`response_format`), as llama.cpp does.
 ## Day and night plan
 
 **Assistant > Sleep plan** shows one typical 24 hours for your child as a timeline from the morning: sleep blocks
-(each nap and the night sleep, with a start and an end) and the feeds of the day and of the night. The app
+(each nap and the night sleep, with a start and an end). The plan has no feed times: a baby feeds at signs of
+hunger, not by the clock. A note below the plan gives the usual number of feeds from the logs. The app
 calculates the plan. The AI model does not make the times.
 
 - **The start point is your child's own logs** of the last 14 days. Each time is the middle value (the median) of
@@ -85,25 +86,23 @@ calculates the plan. The AI model does not make the times.
   1 to 1.5 hours from 4 to 5 years.
 - **The night for the age from 2 years** is the time from bedtime to wake time (Blair 2012, Iglowstein 2003). It
   is not measured sleep. The page says so when it shows this value. Your child's own logged sleep keeps its name.
-- **The number of feeds comes from your child's own logs.** The plan does not add a feed when the number is low.
-  No source tells a parent to add one feed.
+- **The plan has no feed rows.** NHS and AAP say to feed a baby at signs of hunger. A note gives the usual number
+  of feeds in 24 hours from your child's own logs, and how many of them are at night.
 - **At least 8 feeds in 24 hours** is a recommended floor for the first weeks only (NHS, AAP, CDC). It is not a
   measured value. The app applies it to a baby younger than 6 weeks. When the logs of such a baby show fewer than
-  8 feeds, the page shows a check text and the plan does not change. The text gives the signs of enough milk: wet
+  8 feeds, the page shows a check text. The text gives the signs of enough milk: wet
   nappies (about 6 a day from day 5) and weight gain. It says to feed sooner when the baby shows signs of hunger,
   and to speak to a midwife, health visitor, doctor or nurse when in doubt. It also gives this line: more than 10%
   weight loss, or birth weight not back by 3 weeks: see a health professional (NICE NG75).
-- **Feeds in 24 hours, the common range.** Younger than 6 weeks: 8 to 12, with the label "recommended for the
-  first weeks". From 6 weeks to 6 months: 4 to 13, the measured range of breastfeed sessions (Kent et al. 2006,
+- **Feeds in 24 hours, the common range.** Younger than 6 weeks: 8 to 12, with the label "Recommended". From 6 weeks to 6 months: 4 to 13, the measured range of breastfeed sessions (Kent et al. 2006,
   71 babies, mean 7.9). One session is one feed: the two breasts count as one. From 6 months the page shows no
   range. The page does not mark your child's number as outside this range.
 - **Formula.** When more than half of the logged feeds are bottles with the content "Formula", the range is: 8 to
   12 in the first month, 6 to 8 from 1 month, and 4 to 5 at 6 months (CDC and AAP). The floor of 8 then ends at 1
   month. A bottle with no content logged does not count as formula: the app does not guess.
-- **A long time at night with no feed, in the first 4 weeks.** When the usual feeds of a baby younger than 4 weeks
-  have more than 5 hours between them at night, the plan adds a feed in the middle of that time. This is the only
-  feed that the plan adds. The feed stays in the sleep block, with the text to wake the baby. The sources say
-  about 4 to 5 hours (AAP).
+- **A long time at night with no feed, in the first 4 weeks.** When the logs of a baby younger than 4 weeks show
+  more than 5 hours between two feeds at night, on half of the logged days or more, the page shows the note to wake
+  the baby for a feed. The sources say about 4 to 5 hours (AAP).
 - **Days with many feeds.** When each of the last 2 complete days has 1.5 times the usual number of feeds or more,
   and 3 feeds or more above it, the page shows a note. The usual number is the middle value of the days before.
   The plan keeps the usual day. The rule uses only your child's logs: it has no clock hour and no age, and the
@@ -112,16 +111,14 @@ calculates the plan. The AI model does not make the times.
   before. Two starts that are 20 minutes or less apart are the two sides of one feed. This definition is the
   convention of the app. It is not a research definition: the guidance has no definition with numbers. When the
   logs show this on half of the days with logged feeds or more, the page shows a note. The note says in which part
-  of the day it most often is in your child's logs. The plan of a young baby (the chain of cycles) shows one feed
-  for each cycle. For a child with naps and a night, the plan shows one feed for each such group: the first one.
+  of the day it most often is in your child's logs.
   Only for a child younger than 6 months.
 - **Night feeds have no end age.** The plan has no rule that ends the night feeds at an age. The logs give the
   number.
 - **A baby younger than 4 months: the logs decide between two plan types.** The first type is one typical day as
-  a chain of cycles from the baby's usual morning wake: wake, feed, awake time, sleep, and again, for 24 hours.
+  a chain of cycles from the baby's usual morning wake: wake, awake time, sleep, and again, for 24 hours.
   Each length is the baby's own middle value for that part of the day (the 24 hours are in 4 parts of 6 hours).
-  The feeds go where the logs show them: after a wake, before a sleep, or at the baby's usual time between two
-  feeds. When the day of the plan has too little sleep, one sleep (or two, for a large step) starts 15 minutes
+  When the day of the plan has too little sleep, one sleep (or two, for a large step) starts 15 minutes
   earlier. The second type is naps and a night block. A baby gets it when the logs show a long night: a night of
   8 hours or more, with one sleep of 5 hours or more in it. With too few nights in the logs (fewer than 3), a
   baby younger than 12 weeks gets the chain, and an older baby gets naps and a night block. From 4 months (122
@@ -147,7 +144,7 @@ calculates the plan. The AI model does not make the times.
   al. 2012). The research shows a lower number only after 12 months.
 - **The feeding method does not change a sleep length.** Breast milk or formula changes only the common range of
   the feeds.
-- **A grid of 15 minutes.** All times of the plan are on the quarter hour. No feed is in a nap.
+- **A grid of 15 minutes.** All times of the plan are on the quarter hour.
 - **A fit check.** The calculator knows two patterns: naps with a night, and (a young baby) sleeps round the
   clock. When the logs do not fit (for example the app finds no night sleep, or the number of naps is different
   each day), the page says so. The plan is then a rough guide, and it takes no steps. For a baby younger than
@@ -155,8 +152,14 @@ calculates the plan. The AI model does not make the times.
 - **The app counts only what is logged.** If you do not log each sleep and each feed, the plan sees too little
   and makes steps that are not necessary. Log them, and the plan needs fewer changes.
 - **Your child's numbers** (sleep in 24 hours, sleep at night, wakes and feeds at night) show next to the range
-  that is common for the age. Children differ a lot: the common range is information. The steps of the plan use
-  only the recommended ranges of the guideline bodies.
+  for the age, in the same row. The label of the range is "Recommended" only when a guideline recommends it: sleep
+  in 24 hours from 4 months (AASM 2016), and the floor of feeds in the first weeks. Each other range has the label
+  "Typical at this age": it is a measured range, not a target. A row shows a sentence on what to do only when your
+  child's number is outside the range. The steps of the plan use only the recommended ranges of the guideline
+  bodies.
+- **Younger than 12 weeks: sleep on demand.** The first note of the plan says that the baby has no fixed sleep
+  pattern yet, and to let the baby sleep at signs of tiredness. The awake time between sleeps comes only from the
+  baby's own logs: the page shows no awake range for the age.
 - **The rules change with the age**, in 7 age bands from birth to 5 years. For example: the change from 2 naps to
   1, and "nap on some days" from about 3 years.
 - **Sleep plan in words** is optional. Select **Write a sleep plan** below the plan (after the first time:

@@ -65,9 +65,9 @@
 			<dl class="facts">
 				{#each regime.facts as f (f.key)}
 					<dt>{f.label}</dt>
-					<dd><strong>{f.value}</strong>{#if f.basis === 'age'} <span class="tag">typical for the age</span>{:else if f.basis === 'mixed'} <span class="tag">partly typical</span>{/if}
+					<dd><strong>{f.basis === 'age' ? '' : `${child()?.name}: `}{f.value}</strong>{#if f.common && f.basis !== 'age'} <span class="muted">· {f.range_label}: {f.common}</span>{/if}{#if f.basis === 'age'} <span class="tag">typical for the age</span>{:else if f.basis === 'mixed'} <span class="tag">partly typical</span>{/if}
 						{#if f.usual}<br /><span class="muted small">Usually {f.usual}</span>{/if}
-						{#if f.common && f.basis !== 'age'}<br /><span class="muted small">Common for the age: {f.common}</span>{/if}</dd>
+						{#if f.action}<br /><span class="small">{f.action}</span>{/if}</dd>
 				{/each}
 			</dl>
 		{/if}
@@ -136,13 +136,6 @@
 	.schedule li.bedtime {
 		background: var(--lavender);
 		color: var(--ink-strong);
-	}
-	.schedule li.feed {
-		background: var(--rose);
-		color: var(--ink-strong);
-		padding-top: 4px;
-		padding-bottom: 4px;
-		margin-left: 20px;
 	}
 	.schedule li.changed {
 		outline: 2px dashed var(--accent);

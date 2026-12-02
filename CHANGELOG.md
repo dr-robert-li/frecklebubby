@@ -6,6 +6,25 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.6]
+
+The day and night plan shows sleep only. The feeds are a note.
+
+### Changed
+
+- The plan has no feed rows. A baby feeds at signs of hunger, not by the clock. A note below the plan gives the
+  usual number of feeds in 24 hours from the logs, and how many of them are at night.
+- A baby younger than 4 weeks: when the logs show more than 5 hours at night with no feed, the page shows a note to
+  wake the baby for a feed. Before, the plan showed a feed row in the sleep block.
+- The check for at least 8 feeds in the first 6 weeks, the note on days with many feeds and the note on feeds close
+  together stay.
+- Each number below the plan shows next to the range for the age, in the same row. The label is "Recommended" when
+  a guideline recommends the range (sleep in 24 hours from 4 months, and the floor of feeds in the first weeks).
+  Each other range has the label "Typical at this age".
+- A number gets a sentence on what to do only when it is outside the range.
+- A baby younger than 12 weeks: the first note of the plan says to let the baby sleep at signs of tiredness. The
+  awake time between sleeps comes only from the baby's own logs, with no range for the age.
+
 ## [0.10.5] - 2026-12-02
 
 The night of the day and night plan, from birth to 24 months, now follows a review of the full papers.
