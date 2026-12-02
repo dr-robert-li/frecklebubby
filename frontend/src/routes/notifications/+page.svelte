@@ -59,7 +59,8 @@
 </section>
 
 <style>
-	/* Tablet Mode: a list with a width that is easy to read */
+	/* Tablet Mode: a list with a width that is easy to read; the heading row has the same width */
+	:global(html[data-wide]) .spread,
 	:global(html[data-wide]) section {
 		max-width: 720px;
 	}
