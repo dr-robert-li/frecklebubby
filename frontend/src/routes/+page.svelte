@@ -1,8 +1,15 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { api } from '#lib/api.ts';
 	import { app, child, serverNow, units, wording } from '#lib/app.svelte.ts';
+	import Chat from '#lib/Chat.svelte';
+	import DayNightPlan from '#lib/DayNightPlan.svelte';
+	import Insights from '#lib/Insights.svelte';
+	import Pattern from '#lib/Pattern.svelte';
+	import { layout as screen } from '#lib/wide.svelte.ts';
 	import CrySheet from '#lib/CrySheet.svelte';
 	import EntrySheet from '#lib/EntrySheet.svelte';
-	import { fmtAgo, fmtDur, fmtTime, fmtUnit } from '#lib/format.svelte.ts';
+	import { addDays, fmtAgo, fmtDur, fmtTime, fmtUnit, localDay } from '#lib/format.svelte.ts';
 	import Icon from '#lib/Icon.svelte';
 	import NlBox from '#lib/NlBox.svelte';
 	import TimerCard from '#lib/TimerCard.svelte';
@@ -12,6 +19,95 @@
 
 	let sheet = $state<{ type: EntryType; entry?: Entry } | null>(null);
 	let cryHelp = $state(false);
+
+	// --- panels of the wide layout (Tablet Mode): the person shows or hides each one, on this device ---
+	const PANELS = [['today', 'Today'], ['plan', 'Day and night plan'], ['insights', 'Insights and the week'], ['chat', 'Assistant']] as const;
+	const PANEL_KEY = 'fb.panels';
+	const panels = $state<Record<string, boolean>>({ today: true, plan: true, insights: true, chat: true });
+	try {
+		Object.assign(panels, JSON.parse(localStorage.getItem(PANEL_KEY) || '{}'));
+	} catch {
+		/* default: all panels */
+	}
+	// the order of the panels, also for this device; a new panel of a later release goes to the end
+	const ORDER_KEY = 'fb.panelOrder';
+	const KEYS: string[] = PANELS.map(([k]) => k);
+	let order = $state(KEYS);
+	try {
+		const saved: string[] = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]').filter((k: string) => KEYS.includes(k));
+		order = [...new Set([...saved, ...KEYS])];
+	} catch {
+		/* default order */
+	}
+	const label = (k: string) => PANELS.find(([p]) => p === k)![1];
+	function store(key: string, value: unknown) {
+		try {
+			localStorage.setItem(key, JSON.stringify(value));
+		} catch {
+			/* this visit only */
+		}
+	}
+	function setPanel(k: string, on: boolean) {
+		panels[k] = on;
+		store(PANEL_KEY, panels);
+	}
+	/** Put panel `k` at position `to`. */
+	function movePanel(k: string, to: number) {
+		if (to < 0 || to >= order.length) return;
+		const rest = order.filter((x) => x !== k);
+		rest.splice(to, 0, k);
+		order = rest;
+		store(ORDER_KEY, order);
+	}
+	// --- edit mode of the panels: the panels button in the header starts and stops it ---
+	const pEdit = $derived(screen.panelEdit && screen.wide);
+	$effect(() => () => void (screen.panelEdit = false)); // leave Home: the edit mode ends
+	let dragged = $state('');
+	let pOver = $state('');
+	let shiftBy = $state({ x: 0, y: 0 });
+	let grabAt = { x: 0, y: 0, scroll: 0 };
+	// Pointer events, not the HTML drag events: the same code for a mouse, a finger and a pen.
+	function panelDown(e: PointerEvent, k: string) {
+		e.preventDefault();
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		grabAt = { x: e.clientX, y: e.clientY, scroll: scrollY };
+		shiftBy = { x: 0, y: 0 };
+		dragged = k;
+	}
+	function panelMove(e: PointerEvent) {
+		if (!dragged) return;
+		// near the top or the bottom of the window, the page moves, so that each panel is in reach
+		if (e.clientY < 90) scrollBy(0, -24);
+		else if (e.clientY > innerHeight - 130) scrollBy(0, 24);
+		shiftBy = { x: e.clientX - grabAt.x, y: e.clientY - grabAt.y + scrollY - grabAt.scroll };
+		// the panel below the pointer; the panel that moves is on top, so skip it
+		const el = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-panel]')).find((x) => x && x.dataset.panel !== dragged);
+		pOver = el?.dataset.panel ?? '';
+	}
+	function panelUp() {
+		if (dragged && pOver) movePanel(dragged, order.indexOf(pOver));
+		dragged = pOver = '';
+	}
+	/** The keyboard way: the arrow keys move the panel to the place of the shown panel before or after it. */
+	function panelKey(e: KeyboardEvent, k: string) {
+		const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+		if (!step) return;
+		e.preventDefault();
+		const shown = order.filter((x) => panels[x]);
+		const other = shown[shown.indexOf(k) + step];
+		if (other) movePanel(k, order.indexOf(other));
+	}
+	const wide = $derived(screen.wide);
+	// the last 7 days, for the week pattern in the insights panel
+	const weekDays = $derived(Array.from({ length: 7 }, (_, i) => addDays(localDay(), -i)));
+	let week = $state<Entry[]>([]);
+	$effect(() => {
+		const c = child();
+		void app.today.length; // a new entry of today also changes the week
+		if (!c || !wide || !panels.insights) return;
+		const q = new URLSearchParams({ from: `${addDays(localDay(), -7)}T00:00`, to: `${addDays(localDay(), 1)}T00:00`, limit: '1000' });
+		api<Entry[]>(`/children/${c.id}/entries?${q}`).then((r) => (week = r), () => {});
+	});
 	// --- cards: each one has a size and a place, set by the parent on this device (hold a card to change) ---
 	type Size = 'small' | 'large' | 'wide';
 	type Layout = { order: string[]; size: Record<string, Size> };
@@ -167,6 +263,8 @@
 
 {#if child()}
 	{@const c = child()!}
+	<div class="home" class:wide>
+	<div class="log">
 	{#each s?.timers ?? [] as t (t.type + (t.data.kind ?? ''))}
 		<TimerCard timer={t} childId={c.id} />
 	{/each}
@@ -221,20 +319,70 @@
 		</div>
 	{/if}
 
-	{#if s}
-		{@const d = s.today}
-		<section class="card">
-			<h2>Today</h2>
-			<div class="totals">
-				<div><span>Sleep</span><strong>{fmtDur(d.sleep.total_seconds)}</strong></div>
-				<div><span>Breastfed</span><strong>{fmtDur(d.feeds.nursing_seconds)}</strong></div>
-				<div><span>Wee</span><strong>{d.nappies.wet}</strong></div>
-				<div><span>Poo</span><strong>{d.nappies.dirty}</strong></div>
-				<div><span>Bottle</span><strong>{fmtUnit('volume', d.feeds.bottle_ml, units())}</strong></div>
+	</div>
+
+	<div class="side">
+	{#if pEdit}
+		<div class="panelbar card" role="toolbar" aria-label="Change the panels">
+			<p class="small"><strong>Change the panels.</strong> Drag a panel to move it. This is for this device only.</p>
+			<div class="row">
+				{#each order.filter((k) => !panels[k]) as k (k)}
+					<button class="ghost small" onclick={() => setPanel(k, true)}><Icon name="plus" size={18} /> {label(k)}</button>
+				{/each}
+				<button class="small done" onclick={() => (screen.panelEdit = false)}>Done</button>
 			</div>
-			<Timeline entries={app.today} onpick={(e) => (sheet = { type: e.type, entry: e })} empty="Nothing logged today. Tap a tile above to start." />
-		</section>
+		</div>
 	{/if}
+	<div class="panels">
+	{#each order as k (k)}
+	{#if k === 'today' ? s && (!wide || panels.today) : wide && panels[k]}
+		<div class="panel" class:chatpanel={k === 'chat'} class:editing={pEdit} class:over={pOver === k} class:dragged={dragged === k} data-panel={k}
+			style:transform={dragged === k ? `translate(${shiftBy.x}px, ${shiftBy.y}px)` : undefined}>
+			{#if pEdit}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a panel that the person moves: pointer, or arrow keys) -->
+				<div class="mover" tabindex="0" role="group" aria-label="{label(k)}. Move this panel with the arrow keys."
+					onpointerdown={(e) => panelDown(e, k)} onpointermove={panelMove} onpointerup={panelUp} onpointercancel={() => (dragged = pOver = '')}
+					onkeydown={(e) => panelKey(e, k)}></div>
+				<button class="hide small" onclick={() => setPanel(k, false)} aria-label="Hide {label(k)}"><Icon name="close" size={18} /> Hide</button>
+			{/if}
+			<div class="content" inert={pEdit}>
+			{#if k === 'today' && s}
+				{@const d = s.today}
+				<section class="card">
+					<h2>Today</h2>
+					<div class="totals">
+						<div><span>Sleep</span><strong>{fmtDur(d.sleep.total_seconds)}</strong></div>
+						<div><span>Breastfed</span><strong>{fmtDur(d.feeds.nursing_seconds)}</strong></div>
+						<div><span>Wee</span><strong>{d.nappies.wet}</strong></div>
+						<div><span>Poo</span><strong>{d.nappies.dirty}</strong></div>
+						<div><span>Bottle</span><strong>{fmtUnit('volume', d.feeds.bottle_ml, units())}</strong></div>
+					</div>
+					<Timeline entries={app.today} onpick={(e) => (sheet = { type: e.type, entry: e })} empty="Nothing logged today. Tap a tile above to start." />
+				</section>
+			{:else if k === 'plan'}
+				<DayNightPlan brief />
+				<a class="more small" href="/assistant?tab=plan">The full plan</a>
+			{:else if k === 'insights'}
+				<section class="card" aria-label="The last 7 days">
+					<h2>The last 7 days</h2>
+					<Pattern days={weekDays} entries={week} tall={false} onpick={() => goto('/history')} />
+				</section>
+				<Insights />
+			{:else if k === 'chat'}
+				<h2 class="sr-only">Assistant</h2>
+				<Chat />
+			{/if}
+			</div>
+		</div>
+	{/if}
+	{/each}
+	{#if wide}
+		{#if !PANELS.some(([k]) => panels[k])}<p class="empty card">All panels are hidden. Select the panels button at the top to show them.</p>{/if}
+	{/if}
+	</div>
+	</div>
+	</div>
+
 
 	{#if sheet}
 		<EntrySheet type={sheet.type} entry={sheet.entry} childId={c.id} onclose={() => (sheet = null)} />
@@ -245,6 +393,99 @@
 {/if}
 
 <style>
+	/* Tablet Mode: the tiles on the left, the panels in the other room. The order in the source is the phone order. */
+	.home.wide {
+		display: grid;
+		grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+		gap: 0 20px;
+		align-items: start;
+	}
+	.side {
+		min-width: 0;
+	}
+	/* columns: the panels fill two columns from the top, also when a panel is hidden */
+	.home.wide .panels {
+		columns: 2 300px;
+		column-gap: 20px;
+	}
+	.home.wide .panels > :global(*) {
+		break-inside: avoid;
+	}
+	.panel {
+		min-width: 0;
+		position: relative;
+	}
+	/* edit mode of the panels: a cover on each panel takes the pointer, so the content cannot be pressed */
+	.panel.editing {
+		border-radius: 28px;
+		outline: 2px dashed var(--accent);
+		outline-offset: -2px;
+		margin-bottom: 14px;
+	}
+	.panel.editing .content {
+		opacity: 0.75;
+	}
+	.mover {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: 28px;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+	}
+	.hide {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		z-index: 2;
+		min-height: 44px;
+		padding: 4px 14px;
+	}
+	.panel.dragged {
+		z-index: 6;
+		opacity: 0.9;
+		box-shadow: var(--shadow);
+	}
+	.panel.dragged .mover {
+		cursor: grabbing;
+	}
+	.panel.over {
+		outline-style: solid;
+		outline-width: 4px;
+	}
+	.panelbar {
+		position: sticky;
+		top: 8px;
+		z-index: 5;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 12px;
+		padding: 8px 10px 8px 16px;
+		border: 2px solid var(--accent);
+	}
+	.panelbar p {
+		margin: 0;
+		flex: 1 1 260px;
+	}
+	.panelbar .row {
+		flex-wrap: wrap;
+		margin-left: auto;
+	}
+	.panelbar button {
+		min-height: 44px;
+	}
+	.more {
+		display: block;
+		margin: -6px 0 14px 16px;
+		font-weight: 700;
+	}
+	/* a long conversation moves in its panel, not the full page */
+	.chatpanel :global(.msgs) {
+		max-height: 46vh;
+		overflow-y: auto;
+	}
 	.next {
 		display: flex;
 		gap: 12px;

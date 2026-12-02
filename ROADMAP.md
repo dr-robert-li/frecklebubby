@@ -9,7 +9,7 @@ State on 23 November 2026:
 |---|---|
 | 1. Localisation, first language: Simplified Chinese | Not started. Two decisions are open. |
 | 2. Cry recordings as a labelled dataset | The app part is released (0.9.0). The plug-in runs on the server of the owner. The training pipeline is not started. |
-| 3. Tablet Mode: a wide layout for large screens | Not started. All decisions are made. |
+| 3. Tablet Mode: a wide layout for large screens | Step 1 is released in 0.10.0. Step 2 (the dashboard view) is not started. |
 
 ## 1. Localisation, first language: Simplified Chinese
 
@@ -133,18 +133,34 @@ Decided:
 - **Each other screen gets a wide layout too:** History, Reports, the assistant, Notifications and Settings. For
   example, History shows the week and the selected day side by side.
 
-To do, step 1 (the wide layout):
+Task list, step 1 (the wide layout). Released in 0.10.0.
 
-- Find the width at which the wide layout starts. Test on an iPad in landscape and in portrait, on a small laptop
-  and with a split window.
-- Home: the tiles and the timers stay in one column of the present width, and the panels fill the other room.
-  The panels are the components that the app has today, used again.
-- The setting for the panels, and the setting that forces the phone layout.
-- A wide layout for each other screen. Charts and tables get the full width.
-- Touch targets, keyboard use and screen reader order stay correct in the wide layout.
-- Playwright tests at a tablet size and at a desktop size, and new screenshots for the docs and the landing page.
+- [x] 1. **The mode switch.** One state `wide` from the width of the window (start value: 960 px, so that an iPad
+  in portrait keeps the phone layout). A setting in **Settings > Appearance** forces the phone layout. The value
+  is kept on the device.
+- [x] 2. **The frame.** In wide mode, the header and the content use the width of the window, to a maximum. The
+  bottom bar stays and its tabs stay in the centre. Sheets get a maximum width.
+- [x] 3. **Panels as components.** The chat, the insights and the day and night plan are part of the assistant
+  screen today. Move each to its own component, with no change to the assistant screen.
+- [x] 4. **Home.** Left column: the timers, the next sleep, the "What happened?" field and the tiles. The other
+  room: the panels Today, Day and night plan, Insights with the week pattern, and Assistant (the full chat). The
+  chat on Home and the chat on the assistant screen show the same conversation.
+- [x] 5. **The panel selection and order.** The panels button in the header starts an edit mode. There, each
+  panel can be hidden or shown, and moved with a drag or the arrow keys. The selection and the order are kept on the device.
+- [x] 6. **History.** The week pattern and the selected day side by side.
+- [x] 7. **Reports.** The charts in two columns. The growth chart uses the full width.
+- [x] 8. **Assistant.** The chat and the selected tab (Insights, Sleep plan or Milestones) side by side.
+- [x] 9. **Notifications and Settings.** Lists in two columns where that helps. Forms keep a width that is easy to
+  read.
+- [x] 10. **Access.** Touch targets, keyboard use and the order for a screen reader stay correct. The order in
+  the page source is the order of the phone layout.
+- [x] 11. **Tests.** Playwright at a tablet size (1180 × 820) and a desktop size (1440 × 900). One test that an
+  iPad in portrait (820 × 1180) keeps the phone layout. One test of the setting that forces the phone layout.
+  The present tests at the phone size must pass with no change.
+- [x] 12. **Docs.** New screenshots, a page in `docs/`, the README, the landing page and the changelog.
+- [x] 13. **Release 0.10.0.** The full release procedure, with the private image and the live check.
 
-To do, step 2 (the dashboard view):
+To do, step 2 (the dashboard view), release 0.11.0:
 
 - A view with large text that a person can read from a distance: the timers that run, the time since the last
   feed, nappy and sleep, and the next sleep of the plan.

@@ -10,7 +10,7 @@ Log the day, see the patterns, and ask an assistant that shows its sources.
 Your data stays on your server.
 
 [![CI](https://github.com/dr-robert-li/frecklebubby/actions/workflows/ci.yml/badge.svg)](https://github.com/dr-robert-li/frecklebubby/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.9.0-e88fa6)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-e88fa6)](CHANGELOG.md)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-7fb8a4)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-6c9bd2)](pyproject.toml)
 
@@ -70,6 +70,9 @@ Your data stays on your server.
   For a baby born early, give the due date and the app uses the corrected age until 2 years.
 - Makes a support report: the last 7 days by area, compared with cited references, with suggestions on where you
   can support your child.
+- Has Tablet Mode: on a tablet on its side, a laptop or a desktop computer, the app uses the full width. Home
+  shows the tiles with panels next to them: today, the day and night plan, the last 7 days with the insights, and
+  the assistant. You select the panels and their order. A phone and a tablet in portrait keep the phone layout.
 - Imports your data from another baby tracker app, once or as often as you like (see [Operations](docs/operations.md)).
 
 <div align="center">
@@ -112,6 +115,15 @@ Your data stays on your server.
   <a href="docs/screenshots/no-access.png"><img src="docs/screenshots/no-access.png" alt="Refused sign-in" title="Refused sign-in" width="23%"></a>
   <a href="docs/screenshots/delete-data.png"><img src="docs/screenshots/delete-data.png" alt="Delete data" title="Delete data" width="23%"></a>
   <a href="docs/screenshots/assistant-waiting.png"><img src="docs/screenshots/assistant-waiting.png" alt="Waiting for the assistant" title="Waiting for the assistant" width="23%"></a>
+</p>
+
+**Tablet Mode**<br>
+<sub>Home with panels · History: the week and one day · The assistant with the plan</sub>
+
+<p>
+  <a href="docs/screenshots/tablet-home.png"><img src="docs/screenshots/tablet-home.png" alt="Tablet Mode: Home with panels" title="Tablet Mode: Home with panels" width="32%"></a>
+  <a href="docs/screenshots/tablet-history.png"><img src="docs/screenshots/tablet-history.png" alt="Tablet Mode: the week and one day in History" title="Tablet Mode: the week and one day in History" width="32%"></a>
+  <a href="docs/screenshots/tablet-assistant.png"><img src="docs/screenshots/tablet-assistant.png" alt="Tablet Mode: the assistant with the day and night plan" title="Tablet Mode: the assistant with the day and night plan" width="32%"></a>
 </p>
 
 **Hands free and your own layout**<br>

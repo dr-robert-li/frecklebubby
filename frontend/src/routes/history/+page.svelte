@@ -8,6 +8,7 @@
 	import Pattern from '#lib/Pattern.svelte';
 	import Timeline from '#lib/Timeline.svelte';
 	import { trackers, type Entry } from '#lib/trackers.ts';
+	import { layout } from '#lib/wide.svelte.ts';
 
 	const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['list', 'List']] as const;
 	let view = $state<(typeof VIEWS)[number][0]>('day');
@@ -49,6 +50,11 @@
 	let error = $state('');
 	let edit = $state<Entry | null>(null);
 	let version = $state(0);
+	// Tablet Mode: Week and Month show the pattern and one selected day side by side
+	const split = $derived(layout.wide && (view === 'week' || view === 'month'));
+	let sel = $state('');
+	const selDay = $derived(days.includes(sel) ? sel : day);
+	const selEntries = $derived(entries.filter((e) => localDay(e.started_at) === selDay));
 
 	async function load(append = false) {
 		const c = child();
@@ -132,6 +138,8 @@
 
 <svelte:head><title>History · Frecklebubby</title></svelte:head>
 
+<div class="hist" class:wide={layout.wide}>
+<div class="controls">
 <h1>History</h1>
 <div class="seg" role="group" aria-label="View">
 	{#each VIEWS as [k, l] (k)}<button aria-pressed={view === k} onclick={() => ((entries = []), (view = k))}>{l}</button>{/each}
@@ -193,7 +201,9 @@
 {/if}
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+</div>
 
+<div class="data" class:split>
 <section class="card">
 	{#if view === 'day'}
 		<Timeline {entries} onpick={(e) => (edit = e)} empty={loading ? 'Loading…' : types.length ? 'Nothing logged on this day.' : 'Select one type or more.'} />
@@ -201,7 +211,7 @@
 		{#if !types.length}
 			<p class="empty">Select one type or more.</p>
 		{:else}
-			<Pattern {days} {entries} tall={view === 'week'} onpick={(d) => ((entries = []), (day = d), (view = 'day'))} />
+			<Pattern {days} {entries} tall={view === 'week'} onpick={(d) => (split ? (sel = d) : ((entries = []), (day = d), (view = 'day')))} />
 		{/if}
 	{:else}
 		{#if !types.length}
@@ -220,12 +230,33 @@
 		{/if}
 	{/if}
 </section>
+{#if split && types.length}
+	<section class="card" aria-label="The selected day">
+		<h2>{fmtDayLabel(selDay)}</h2>
+		<Timeline entries={selEntries} onpick={(e) => (edit = e)} empty={loading ? 'Loading…' : 'Nothing logged on this day.'} />
+	</section>
+{/if}
+</div>
+</div>
 
 {#if edit && child()}
 	<EntrySheet type={edit.type} entry={edit} childId={child()!.id} onclose={() => ((edit = null), version++)} />
 {/if}
 
 <style>
+	/* Tablet Mode: the controls on the left, the data in the other room */
+	.hist.wide {
+		display: grid;
+		grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+		gap: 0 20px;
+		align-items: start;
+	}
+	.data.split {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 0 20px;
+		align-items: start;
+	}
 	.seg {
 		margin-bottom: 10px;
 	}

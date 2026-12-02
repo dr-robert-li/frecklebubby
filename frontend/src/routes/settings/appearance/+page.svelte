@@ -4,6 +4,7 @@
 	import Back from '#lib/Back.svelte';
 	import { prefs } from '#lib/format.svelte.ts';
 	import { applyTheme, getTheme, type Theme } from '#lib/theme.ts';
+	import { layout, setPhoneLayout } from '#lib/wide.svelte.ts';
 
 	let theme = $state(getTheme());
 	function setTheme(t: Theme) {
@@ -39,6 +40,14 @@
 			<button aria-pressed={prefs.clock24} onclick={() => setClock(true)}>24-hour</button>
 			<button aria-pressed={!prefs.clock24} onclick={() => setClock(false)}>12-hour</button>
 		</div>
+	</div>
+	<div>
+		<span class="field-label" id="layout">Layout on a large screen</span>
+		<div class="seg" role="group" aria-labelledby="layout">
+			<button aria-pressed={!layout.phone} onclick={() => setPhoneLayout(false)}>Auto</button>
+			<button aria-pressed={layout.phone} onclick={() => setPhoneLayout(true)}>Phone layout</button>
+		</div>
+		<p class="muted small">Auto shows more on a wide screen, for example a tablet on its side or a computer.</p>
 	</div>
 </section>
 

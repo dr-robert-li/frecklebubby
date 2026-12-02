@@ -14,6 +14,7 @@
 	import Sheet from '#lib/Sheet.svelte';
 	import { applyTheme } from '#lib/theme.ts';
 	import VoiceCard from '#lib/VoiceCard.svelte';
+	import { initLayout, layout } from '#lib/wide.svelte.ts';
 
 	let { children } = $props();
 	let phase = $state<'loading' | 'signin' | 'ready' | 'refused' | 'error'>('loading');
@@ -34,10 +35,14 @@
 		['/settings', 'Settings', 'settings']
 	];
 	const onboarding = $derived(page.url.pathname.startsWith('/onboarding'));
+	// the screens that have a wide layout; the other screens (forms) keep the phone width
+	const WIDE = ['/', '/history', '/reports', '/assistant', '/notifications', '/settings'];
+	const widePage = $derived(layout.wide && WIDE.includes(page.url.pathname.replace(/(.)\/$/, '$1')));
 	const active = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 
 	async function start() {
 		dark = applyTheme();
+		initLayout();
 		try {
 			prefs.clock24 = localStorage.getItem('fb.clock') !== '12';
 		} catch {
@@ -131,8 +136,11 @@
 {:else}
 	{#if !onboarding && app.me?.family}
 		{@const c = child()}
-		<header>
+		<header class:wide={widePage}>
 			<a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34" /> Frecklebubby</a>
+			{#if widePage && page.url.pathname === '/'}
+				<button class="bell first" onclick={() => (layout.panelEdit = !layout.panelEdit)} aria-pressed={layout.panelEdit} aria-label="Change the panels on Home"><Icon name="panels" /></button>
+			{/if}
 			<button class="bell theme" onclick={() => (dark = applyTheme(dark ? 'light' : 'dark'))} aria-label={dark ? 'Change to day colours' : 'Change to night colours'}>
 				<Icon name={dark ? 'sun' : 'moon'} />
 			</button>
@@ -153,7 +161,7 @@
 		</header>
 	{/if}
 
-	<main class:withtabs={!onboarding}>
+	<main class:withtabs={!onboarding} class:wide={widePage && !onboarding}>
 		{@render children()}
 	</main>
 
@@ -204,6 +212,12 @@
 		max-width: 520px;
 		margin: 0 auto;
 		padding: 8px 16px 24px;
+	}
+	main.wide,
+	header.wide {
+		max-width: 1240px;
+		padding-left: 24px;
+		padding-right: 24px;
 	}
 	main.withtabs {
 		padding-bottom: calc(100px + env(safe-area-inset-bottom));
@@ -301,9 +315,16 @@
 		color: var(--ink-strong);
 		flex: none;
 	}
-	.bell.theme {
+	.bell.theme,
+	.bell.first {
 		margin-left: auto;
 		padding: 0;
+	}
+	.bell.first + .bell.theme {
+		margin-left: 0;
+	}
+	.bell[aria-pressed='true'] {
+		outline: 3px solid var(--accent);
 	}
 	.bell .badge {
 		position: absolute;
