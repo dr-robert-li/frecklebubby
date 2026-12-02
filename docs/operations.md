@@ -7,21 +7,49 @@ This guide tells you how to move your data from Huckleberry and how to make a ba
 **Settings > Import from Huckleberry** copies your children and their full history (sleep, feeds, nappies, potty,
 pumping, growth, temperature, medicine, activities) from your Huckleberry account.
 
-- Enter your Huckleberry email and password. The password is used only during the import. It is not stored or
-  logged.
+- Enter your Huckleberry email and password, and sign in. The password is used only during the import. It is
+  not stored or logged.
+- The page shows the children of the Huckleberry account. For each one, select where the data goes: a new child,
+  a child you have now, or no copy. A child you have now keeps its name and birth date.
 - The import runs in the background and shows its progress. You can leave the page.
-- Select where the data goes. The default: each Huckleberry child becomes a new child in Frecklebubby, also when
-  you already have a child with that name. Or select a child you have now: then the data of the Huckleberry
-  child goes into that child, which keeps its name and birth date. This is only for a Huckleberry account with
-  one child.
-- You can run it again at any time. It does not make copies twice. A new run updates the rows that it imported
-  before, so changes you made in Frecklebubby to imported rows are overwritten. Rows that you logged in
-  Frecklebubby are not changed.
+- You can run it again at any time. It does not make copies twice. A new run updates the entries that it imported
+  before.
+- Entries that you made in Frecklebubby are never changed. This is also true for an imported entry after you edit
+  it here, and an imported entry that you delete here does not come back.
 - Rows that are not valid (for example a time in the future or a bottle over 500 ml) are skipped. The result
   lists them.
-- It is a copy, not a sync. Huckleberry is not changed.
+- Huckleberry is never changed.
 
-> Tested with a built-in fake Huckleberry account. Not yet tested with a real Huckleberry account.
+### Keep in sync
+
+You can use the two apps together for some time. Set **Keep in sync** for a child when you start the import.
+
+- The server then reads Huckleberry again on a schedule: each 1 to 24 hours, as you select.
+- Each sync reads the look-back time again: 24 hours to 7 days, as you select. New and changed Huckleberry
+  entries come to Frecklebubby. An entry that you delete in Huckleberry in that time is also deleted here, but
+  only if it came from Huckleberry and you did not edit it here.
+- The sync goes one way. Nothing goes to Huckleberry.
+- The server stores a sign-in token for Huckleberry, not your password. The token is encrypted with `SYNC_KEY`
+  from `.env`. If `SYNC_KEY` is empty, the server makes a key file `sync.key` in the data folder. A key in `.env`
+  is safer, because a copy of the data folder then cannot read the token. The encryption cannot protect the
+  token from a person who controls the server.
+- If Huckleberry refuses the sign-in, the sync stops and you get a notification. Sign in again on the import
+  page to start it again.
+- **Turn off sync** deletes the token. Your entries stay.
+- Huckleberry gives no official support for this access. They can change or block it at any time. Then the sync
+  stops, and your data in the two apps stays safe.
+
+### Entries to review
+
+A Huckleberry entry is not copied when it clashes with an entry here:
+
+- The same event is in the two apps: same child, same type, and start times not more than 5 minutes apart.
+- Huckleberry changed an entry after you edited it here.
+
+The import page lists these pairs. For each pair, select **Keep mine**, **Use Huckleberry** or **Keep both**.
+The import shows the number of pairs in its result. The sync sends a notification, at most one each day.
+
+> The import was used with a real Huckleberry account. Keep in sync is tested with a built-in fake account.
 
 This project is not affiliated with Huckleberry Labs Inc.
 

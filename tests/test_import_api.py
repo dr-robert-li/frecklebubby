@@ -329,6 +329,10 @@ async def test_keep_in_sync(client, hb):
     # A second sync asks nothing new. Then: Huckleberry wins for the night, and the two bottles stay.
     await huckleberry.sync_account(account.id)
     assert len((await client.get("/api/v1/import/huckleberry/review", headers=h)).json()) == 2
+    h2, _ = await make_family(client, email="other@example.com")  # another family cannot decide these pairs
+    await client.post("/api/v1/import/huckleberry/review", headers=h2, json={"decision": "theirs"})
+    assert (await client.get("/api/v1/import/huckleberry/review", headers=h2)).json() == []
+    assert len((await client.get("/api/v1/import/huckleberry/review", headers=h)).json()) == 2
     for c in review:
         r = await client.post("/api/v1/import/huckleberry/review", headers=h, json={
             "decision": "theirs" if c["kind"] == "edited" else "both", "ids": [c["id"]]})

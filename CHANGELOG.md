@@ -6,6 +6,29 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- Huckleberry import: after the sign-in, the page shows the children of the Huckleberry account. For each child
+  you select a new child, a child you have now, or no copy. Before, a child you have now was possible only for an
+  account with one child.
+- Keep in sync: the server can read Huckleberry again each 1 to 24 hours and look back 24 hours to 7 days. The
+  sync goes one way, from Huckleberry to Frecklebubby. An entry that you delete in Huckleberry in the look-back
+  time is also deleted here, if it came from Huckleberry and you did not edit it here.
+- Keep in sync stores a sign-in token, not the password. The token is encrypted with the new setting `SYNC_KEY`,
+  or with a key file in the data folder when `SYNC_KEY` is empty. "Turn off sync" deletes the token.
+- Entries to review: a Huckleberry entry that is the same event as an entry made here (same type, start times
+  not more than 5 minutes apart), or that changed after you edited it here, is not copied. The import page lists
+  these pairs with "Keep mine", "Use Huckleberry" and "Keep both". The import shows the number in its result. The
+  sync sends a notification, at most one each day.
+
+### Changed
+
+- An imported entry that you edit in Frecklebubby is now yours: a later import or sync does not write over it.
+  Before, the next import wrote the Huckleberry values over your change.
+- An imported entry that you delete in Frecklebubby does not come back with the next import.
+
 ## [0.10.8] - 2026-12-03
 
 ### Fixed
