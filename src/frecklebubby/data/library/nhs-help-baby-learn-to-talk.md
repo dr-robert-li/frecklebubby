@@ -2,7 +2,7 @@
 title: "Help your baby learn to talk"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/babys-development/play-and-learning/help-your-baby-learn-to-talk/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2023
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

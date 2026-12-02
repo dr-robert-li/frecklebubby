@@ -2,7 +2,7 @@
 title: "Baby and toddler play ideas"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/babys-development/play-and-learning/baby-and-toddler-play-ideas/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2024
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

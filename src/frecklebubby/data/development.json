@@ -811,12 +811,12 @@
  {
   "key": "bsil-night-sleep-6-months",
   "domain": "behavioural",
-  "text": "From around 6 months, some babies sleep up to 12 hours at night. Teething and hunger can still wake them.",
+  "text": "Around 6 months a night sleep of as much as 12 hours is possible. Teething or hunger can still interrupt the night.",
   "from_days": null,
   "typical_days": 183,
   "to_days": null,
   "library": "nhs-best-start-summary",
-  "phrase": "From around 6 months it says babies may sleep up to 12 hours at night, but teething and hunger can wake them.",
+  "phrase": "Around 6 months: a night sleep of as much as 12 hours is possible. Pain from teething or hunger can still interrupt the night.",
   "source": {
    "title": "Your baby's sleep patterns",
    "publisher": "NHS Best Start in Life",
@@ -986,12 +986,12 @@
  {
   "key": "bsil-potty-training-window",
   "domain": "behavioural",
-  "text": "NHS Best Start in Life says almost all children can be potty trained between 18 months and 2 and a half years.",
+  "text": "NHS Best Start in Life gives 18 months to 2 and a half years as the time in which nearly every child can learn to use a potty.",
   "from_days": 548,
   "typical_days": null,
   "to_days": 913,
   "library": "toilet-training-ages",
-  "phrase": "NHS Best Start in Life (England, 2026) says almost all children can be potty trained between 18 months and 2 and a half years.",
+  "phrase": "NHS Best Start in Life (England, 2026) gives 18 months to 2 and a half years as the time in which nearly every child can learn to use a potty.",
   "source": {
    "title": "Potty training your child",
    "publisher": "NHS Best Start in Life",

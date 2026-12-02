@@ -2,7 +2,7 @@
 title: "Leg and foot problems in children"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/health/leg-and-foot-problems-in-children/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2026
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

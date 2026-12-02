@@ -31,9 +31,10 @@ due date) until 2 years. Library file `corrected-age-premature`, phrase: "until 
 - CDC text was changed in one way: the app changed gendered pronouns (he, she, him, her, his) to they, them and their. It made no other change.
 - CDC text: public domain (US government work). Material developed by CDC; reference does not imply endorsement by
   CDC, HHS or the U.S. Government.
-- nhs.uk text: Open Government Licence v3.0.
+- nhs.uk text (the main NHS website): contains public sector information licensed under the Open Government
+  Licence v3.0. The files are extracts that the app keeps. They are not the current text of the NHS website.
 - NHS Best Start in Life pages are Crown copyright with all rights reserved, not OGL: the library holds only our own
-  short summary.
+  short summary in our own words, with the source named.
 - WHO, AAP (HealthyChildren.org), NICE and journal papers: our own short summaries of published facts, with links.
   WHO material is CC BY-NC-SA 3.0 IGO; WHO does not endorse this text.
 
