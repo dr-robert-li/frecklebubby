@@ -6,6 +6,16 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.7]
+
+### Fixed
+
+- Tablet Mode, Reports: after a support report was made, the long report was in the left column, the right column
+  was almost empty, and the charts started far below. The made report now has the full width, with its areas in two
+  columns. The Week and Month controls and the charts follow below it.
+- Tablet Mode, Reports: the Growth chart and the Export card are now in the two columns of the charts. Before, the
+  Growth chart had the full width and was very tall.
+
 ## [0.10.6] - 2026-12-02
 
 The day and night plan shows sleep only. The feeds are a note.

@@ -140,8 +140,6 @@
 	<p class="empty">Loading…</p>
 {/if}
 
-</div>
-
 <section class="card">
 	<h2>Growth</h2>
 	<div class="seg" role="group" aria-label="Measurement">
@@ -168,6 +166,7 @@
 	<p class="muted small">All entries of {child()?.name} as a CSV file for a spreadsheet.</p>
 	<button class="ghost wide" disabled={exporting} onclick={exportCsv}><Icon name="download" /> Download CSV</button>
 </section>
+</div>
 
 <style>
 	/* Tablet Mode: the charts in two columns; the controls keep a width that is easy to use */
@@ -180,11 +179,21 @@
 	:global(html[data-wide]) .top > :global(:not(.support, .period)) {
 		grid-column: 1 / -1;
 	}
+	/* With a report made, the report has the full width: next to the short controls it left one column empty */
+	:global(html[data-wide]) .top:has(:global(.area)) > :global(*) {
+		grid-column: 1 / -1;
+	}
+	:global(html[data-wide]) .top:has(:global(.area)) .period {
+		max-width: 560px;
+	}
 	:global(html[data-wide]) .charts {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0 20px;
 		align-items: start;
+	}
+	:global(html[data-wide]) .charts > .empty {
+		grid-column: 1 / -1;
 	}
 	.week {
 		margin: 4px 0 12px;

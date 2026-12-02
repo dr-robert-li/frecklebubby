@@ -94,6 +94,7 @@
 		{#if report.notice}<p class="notice">{report.notice}</p>{/if}
 		<p class="well"><Icon name="sparkle" /> <span>{report.goes_well.text}{@render marks(report.goes_well.citations, report.goes_well.cites)}</span></p>
 
+		<div class="areas">
 		{#each shown as b (b.area)}
 			<article class="area {b.status}" aria-label={b.title}>
 				<div class="spread">
@@ -120,6 +121,7 @@
 				<Cites list={b.citations} />
 			</article>
 		{/each}
+		</div>
 		{#if empty.length}<p class="small muted">Nothing logged in these 8 days: {empty.map((b) => b.title).join(', ')}.</p>{/if}
 		<p class="disclaimer">{report.footer}</p>
 	{/if}
@@ -139,7 +141,16 @@
 		margin: 10px 0 4px;
 		font-size: 0.95rem;
 	}
+	/* Tablet Mode: the areas in two columns, so the report is not one very long card */
+	:global(html[data-wide]) .areas {
+		columns: 2;
+		column-gap: 20px;
+	}
+	:global(html[data-wide]) .areas:has(.area:only-child) {
+		columns: 1;
+	}
 	.area {
+		break-inside: avoid;
 		border-radius: var(--radius-s);
 		padding: 12px;
 		background: var(--cloud);
