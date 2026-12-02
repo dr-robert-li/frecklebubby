@@ -158,6 +158,7 @@ test('settings: model test, knowledge upload and Huckleberry import', async ({ p
 	await page.route('**/api/v1/knowledge/sources/9', (r) => (sources.pop(), r.fulfill({ status: 204 })));
 	let polls = 0;
 	await page.route('**/api/v1/import/huckleberry', (r) => json(r, { job_id: 7 }));
+	await page.route('**/api/v1/import/huckleberry/children', (r) => json(r, [{ cid: 'c1', name: 'Mia', child_id: null }]));
 	await page.route('**/api/v1/import/jobs/7', (r) =>
 		json(r, polls++ < 1
 			? { id: 7, status: 'running', progress: { stage: 'sleep', children: 1, entries: { sleep: 120 }, skipped: 0 }, error: null }
@@ -180,6 +181,7 @@ test('settings: model test, knowledge upload and Huckleberry import', async ({ p
 	await page.goto('/settings/import');
 	await page.getByLabel('Huckleberry email').fill('me@example.com');
 	await page.getByLabel('Huckleberry password').fill('secret');
+	await page.getByRole('button', { name: 'Sign in to Huckleberry' }).click();
 	await page.getByRole('button', { name: 'Start import' }).click();
 	await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
 	await expect(page.getByText('1 child · 1972 entries · 3 skipped')).toBeVisible();
@@ -188,10 +190,10 @@ test('settings: model test, knowledge upload and Huckleberry import', async ({ p
 });
 
 test('import and uploads say so when the server does not have them yet', async ({ page, family }) => {
-	await page.route('**/api/v1/import/huckleberry', (r) => json(r, { detail: 'Not found.' }, 404));
+	await page.route('**/api/v1/import/huckleberry/**', (r) => json(r, { detail: 'Not found.' }, 404));
 	await page.goto('/settings/import');
 	await page.getByLabel('Huckleberry email').fill('me@example.com');
 	await page.getByLabel('Huckleberry password').fill('secret');
-	await page.getByRole('button', { name: 'Start import' }).click();
+	await page.getByRole('button', { name: 'Sign in to Huckleberry' }).click();
 	await expect(page.getByRole('alert')).toHaveText('Import is not available on this server yet.');
 });
