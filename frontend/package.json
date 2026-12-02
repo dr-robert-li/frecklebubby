@@ -2,7 +2,7 @@
   "name": "frecklebubby-frontend",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "type": "module",
   "scripts": {
     "dev": "vite dev",

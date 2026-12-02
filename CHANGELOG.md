@@ -6,6 +6,34 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-02
+
+The night of the day and night plan, from birth to 24 months, now follows a review of the full papers.
+
+### Changed
+
+- A baby younger than 4 months: the night sleeps of the plan have their length by position. The plan finds the
+  longest sleep of each night in the logs. The night sleep at its usual position gets its usual length. The other
+  night sleeps get the usual length of the other night sleeps.
+- With too few nights in the logs, the first night sleep is the long one for a baby of 30 days or more. The page
+  says that this is a start point and not a rule. A younger baby has no long sleep in the plan.
+- A baby from 12 weeks to 4 months gets the chain of cycles when the logs show no long night. Before, each baby
+  from 12 weeks got naps and a night block. With too few logs, the limit stays at 12 weeks. From 4 months each
+  child gets naps and a night block.
+- The fact "Longest sleep at night" shows the value for the age from Sadeh et al. 2009, with a range (the mean
+  minus and plus 1 standard deviation). The page does not mark the child's number as outside this range.
+- The value for the age of "Wakes at night" from 3 to 12 months is about 1, in a range of 0 to 3 (Galland et al.
+  2012). The plan has no rule that removes or adds night wakings by age.
+- The source text of the sleep norms file says that its values are this project's own calculation from the data of
+  Liu et al. (2019).
+
+### Fixed
+
+- The night sleeps of a young baby had about the same length as the naps. The plan now shows the long night sleep
+  of the logs.
+- The value for the age of the longest sleep at night was the longest logged sleep. From about 6 months it was 1
+  to 2 hours too long.
+
 ## [0.10.4] - 2026-12-02
 
 ### Added
