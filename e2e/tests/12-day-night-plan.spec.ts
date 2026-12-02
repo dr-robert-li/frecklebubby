@@ -29,8 +29,9 @@ test('5 months: typical times first, then the child\'s own sleep blocks with the
 	await page.getByRole('tab', { name: 'Sleep plan' }).click();
 	await expect(plan).toContainText('own logs of the last 14 days');
 	await expect(plan.locator('.schedule li')).toHaveText([
-		/06:20\s*Feed/, /08:30\s*Nap 1 to 09:30/, /09:40\s*Feed/, /12:00\s*Nap 2 to 13:15/, /13:20\s*Feed/, /15:30\s*Nap 3 to 16:00/, /16:10\s*Feed/,
-		/19:00\s*Feed/, /19:30\s*Night sleep to 06:10/, /23:00\s*Feed/, /03:10\s*Feed/
+		// all times are on the grid of 15 minutes
+		/06:15\s*Feed/, /08:30\s*Nap 1 to 09:30/, /09:45\s*Feed/, /12:00\s*Nap 2 to 13:15/, /13:15\s*Feed/, /15:30\s*Nap 3 to 16:00/, /16:15\s*Feed/,
+		/19:00\s*Feed/, /19:30\s*Night sleep to 06:15/, /23:00\s*Feed/, /03:15\s*Feed/
 	]);
 	await expect(plan.getByRole('note', { name: 'Steps and checks in this plan' })).toHaveCount(0);
 	await expect(plan.locator('.facts')).toContainText('Feeds at night');
@@ -58,7 +59,7 @@ test('10 months with too little sleep: one small step, and the reason', async ({
 	await page.screenshot({ path: `recordings/m2/screens/12-plan-step-full.png`, fullPage: true });
 });
 
-test('a young baby: sleep blocks from the usual hours, one new sleep and one new feed', async ({ page, api, family }) => {
+test('a young baby: a chain of cycles from the morning wake, one sleep a little earlier and one new feed', async ({ page, api, family }) => {
 	await setAge(api, family.childId, 40);
 	await seed(api, family.childId, 8, [['01:30', '03:30'], ['04:00', '06:10'], ['09:00', '10:00'], ['17:00', '18:30'], ['20:00', '22:00']], ['00:30', '03:40', '06:30', '10:30', '14:00', '18:40', '22:10']);
 	await page.goto('/assistant');
@@ -67,9 +68,12 @@ test('a young baby: sleep blocks from the usual hours, one new sleep and one new
 	const steps = plan.getByRole('note', { name: 'Steps and checks in this plan' });
 	await expect(steps).toContainText('14 to 17 hours');
 	await expect(steps).toContainText('adds 1 feed');
-	await expect(plan.locator('.schedule li.nap, .schedule li.night')).toHaveCount(6); // 5 usual blocks and 1 new
+	// The logs have nothing between 10:00 and 17:00. The chain goes on with the usual awake time and the usual sleep.
+	await expect(plan.locator('.schedule li.nap, .schedule li.night')).toHaveCount(7);
+	await expect(plan.locator('.schedule li').first()).toContainText('Feed'); // the day starts with the feed at the morning wake
 	await expect(plan.locator('.schedule li.changed')).toHaveCount(2);
-	await expect(plan.locator('.schedule li.changed').first()).toContainText('Offer a sleep');
+	await expect(plan.locator('.schedule li.nap.changed, .schedule li.night.changed')).toContainText('Starts 15 minutes earlier');
+	await expect(plan.locator('.schedule li.feed.changed')).toContainText('a feed before this sleep');
 	await expect(plan.locator('.schedule li.feed')).toHaveCount(8);
 	await expect(plan).toContainText('no fixed day and night yet');
 	await shot(page, '12-plan-young');

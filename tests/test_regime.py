@@ -58,7 +58,7 @@ async def test_own_days_give_one_timeline_of_sleep_blocks_and_feeds(client):
     assert r["confidence"] == "normal"
     # From the morning, in the order of the clock. The night is one block; the night feeds come after its start.
     assert rows(r) == [
-        ("06:10", None, "feed"), ("08:00", "09:00", "nap"), ("10:00", None, "feed"), ("11:30", "12:30", "nap"),
+        ("06:15", None, "feed"), ("08:00", "09:00", "nap"), ("10:00", None, "feed"), ("11:30", "12:30", "nap"),
         ("14:00", None, "feed"), ("15:00", "15:45", "nap"), ("18:30", None, "feed"), ("19:00", "06:00", "night"),
         ("23:00", None, "feed"), ("03:00", None, "feed")]
     assert [x["part"] for x in r["schedule"]][-3:] == ["night", "night", "night"]
@@ -110,9 +110,10 @@ async def test_much_too_little_sleep_gets_a_larger_step_and_the_doctor_note(clie
         day(s, cid, d, bed=(22, 0), naps=((10, 0, 45), (14, 30, 45)), feeds=())
     s.commit()
     r = regime(s, c, BNE, NOW)
-    # A quarter of the gap of 150 minutes: 40 minutes. Bedtime takes 20, each nap takes 10. Not the full 150.
-    assert rows(r) == [("10:00", "10:55", "nap"), ("14:30", "15:25", "nap"), ("21:40", "06:00", "night")]
-    assert "adds about 40 minutes" in r["nudges"][0]["text"] and "can also be right" not in r["nudges"][0]["text"]
+    # A quarter of the gap of 150 minutes: 40 minutes. On the grid of 15 minutes: bedtime takes 15 and one nap takes
+    # 15. Not more than the step, and not the full 150.
+    assert rows(r) == [("10:00", "11:00", "nap"), ("14:30", "15:15", "nap"), ("21:45", "06:00", "night")]
+    assert "adds about 30 minutes" in r["nudges"][0]["text"] and "can also be right" not in r["nudges"][0]["text"]
     assert any("Fewer than 10 hours" in n["text"] and "speak to a doctor or nurse" in n["text"] for n in r["notes"])
 
 
@@ -195,9 +196,37 @@ async def test_a_child_of_3_years_with_and_without_a_nap(client):
     assert any("The number of naps is changing" in n["text"] for n in r["notes"])
 
 
-async def test_a_young_baby_gets_blocks_from_the_usual_hours_and_small_steps(client):
+async def test_a_day_with_an_awake_time_that_is_not_possible_is_a_rough_guide(client):
+    s, c, cid = await child(client, birthdate="2026-07-05")  # 4 months
+    for d in range(6, 17):  # only one nap is logged: 7 hours 20 minutes awake after the morning wake
+        day(s, cid, d, wake=(5, 40), bed=(19, 10), naps=((13, 0, 80),), feeds=())
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    assert r["confidence"] == "low" and r["nudges"] == [] and changed(r) == []
+    assert "7.2 hours awake with no sleep" in r["notes"][0]["text"] and "not all sleeps are logged" in r["notes"][0]["text"]
+
+
+def chain(r):
+    """Check that a young baby's plan is a day that a parent can follow. Returns the sleeps and the feeds."""
+    mins = lambda x: (int(x[:2]) * 60 + int(x[3:]) - 240) % 1440  # noqa: E731  minutes after 04:00
+    sleeps = [x for x in r["schedule"] if x["kind"] != "feed"]
+    feeds = [x for x in r["schedule"] if x["kind"] == "feed"]
+    assert all(int(x[3:]) % 15 == 0 for row in r["schedule"] for x in (row["time"], row["end"]) if x)  # the grid
+    if r["schedule"][0]["kind"] == "feed":  # the last sleep ends at the morning wake; the first feed is then, or soon after
+        assert 0 <= mins(r["schedule"][0]["time"]) - mins(sleeps[-1]["end"]) <= 30
+    for a, b in zip(sleeps, sleeps[1:], strict=False):
+        awake = (mins(b["time"]) - mins(a["end"])) % 1440
+        assert 15 <= awake <= 240, (a, b)  # no sleeps one on the other, and no awake time that a baby does not have
+    # no feed in a sleep, and no two feeds in a row with no sleep between them
+    assert not any(mins(b["time"]) < mins(f["time"]) < mins(b["end"]) for b in sleeps for f in feeds)
+    kinds = "".join("f" if x["kind"] == "feed" and not x["change"] else "s" if x["kind"] != "feed" else "" for x in r["schedule"])
+    assert "ff" not in kinds
+    return sleeps, feeds
+
+
+async def test_a_young_baby_gets_a_chain_of_cycles_and_small_steps(client):
     s, c, cid = await child(client, birthdate="2026-10-07")  # 40 days: no fixed day and night yet
-    for d in range(4, 16):  # 8.7 hours of sleep and 7 feeds are logged
+    for d in range(4, 16):  # 8.7 hours of sleep and 7 feeds are logged; nothing between 10:00 and 17:00
         for h, m, length in ((1, 30, 120), (4, 0, 130), (9, 0, 60), (17, 0, 90), (20, 0, 120)):
             add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
         for h, m in ((0, 30), (3, 40), (6, 30), (10, 30), (14, 0), (18, 40), (22, 10)):
@@ -205,36 +234,33 @@ async def test_a_young_baby_gets_blocks_from_the_usual_hours_and_small_steps(cli
     s.commit()
     r = regime(s, c, BNE, NOW)
     assert r["mode"] == "rhythm" and r["basis"] == "own" and r["own_days"] == 12
-    blocks = rows(r, feeds=False)
-    # The baby's own usual hours of sleep, and ONE new block in the longest time with no sleep (10:00 to 17:00).
-    assert [b for b in blocks if b[0] not in [x[0] for x in changed(r)]] == [
-        ("09:00", "10:00", "nap"), ("17:00", "18:30", "nap"), ("20:00", "22:00", "night"),
-        ("01:30", "03:30", "night"), ("04:00", "06:10", "night")]
-    new = [x for x in r["schedule"] if x["change"] and x["kind"] != "feed"]
-    assert len(new) == 1 and "10:00" < new[0]["time"] < new[0]["end"] < "17:00" and "Offer a sleep" in new[0]["change"]
-    # 7 feeds are fewer than 8 to 12: ONE new feed, in the longest time between two feeds.
-    feeds = [x for x in r["schedule"] if x["kind"] == "feed"]
-    assert len(feeds) == 8 and [x["time"] for x in feeds if x["change"]] == ["16:20"]
-    assert len(r["nudges"]) == 2 and "8.7 hours" in r["nudges"][0]["text"] and "14 to 17 hours" in r["nudges"][0]["text"]
+    sleeps, feeds = chain(r)
+    # From the usual morning wake (the night sleep ends at 06:10). The 7 hours with no sleep in the logs are not a
+    # real awake time: the chain goes on with the baby's usual awake time and usual sleep.
+    assert r["schedule"][0]["time"] == "06:30" and r["schedule"][0]["kind"] == "feed" and sleeps[-1]["end"] == "06:15"
+    assert len(sleeps) == 7 and sum("10:00" < x["time"] < "17:00" for x in sleeps) >= 2
+    # The step for more sleep: ONE sleep starts 15 minutes earlier. No new block at a clock time.
+    new = [x for x in sleeps if x["change"]]
+    assert len(new) == 1 and "Starts 15 minutes earlier" in new[0]["change"]
+    # 7 feeds in the logs are fewer than 8 to 12: ONE new feed, before a sleep.
+    assert [x["change"][:36] for x in feeds if x["change"]] == ["New in this plan: a feed before this"]
+    assert len(r["nudges"]) == 2 and "14 to 17 hours" in r["nudges"][0]["text"]
     assert "about 7 feeds" in r["nudges"][1]["text"] and all(n["cites"] for n in r["nudges"])
-    times = [x["time"] for x in r["schedule"]]
-    assert times[0] >= "07:00" and times.index("09:00") < times.index("20:00") < times.index("01:30")  # from the morning
     facts = {f["key"]: f for f in r["facts"]}
     assert facts["feeds_24h"]["value"] == "7" and facts["feeds_24h"]["common"] == "8 to 12"
     assert facts["total"]["label"] == "Sleep logged in 24 hours" and facts["total"]["value"] == "8.7 hours"
-    assert any("no fixed day and night yet" in n["text"] for n in r["notes"])
-    # With no logs: typical blocks and feeds for the age, and no feed inside a sleep block.
+    assert any("no fixed day and night yet" in n["text"] and "wake, feed, awake time, sleep" in n["text"] for n in r["notes"])
+    # The typical day has more sleep than the middle day of the logs, and the plan says so.
+    assert any("typical day of this plan has about" in n["text"] and "8.7 hours" in n["text"] for n in r["notes"])
+    # With no logs: a chain with lengths that are typical for the age, and a feed after each wake.
     s2, c2, _ = await child2(client)
     r2 = regime(s2, c2, BNE, NOW)
     assert r2["mode"] == "rhythm" and r2["basis"] == "age" and r2["nudges"] == []
-    sleeps = [x for x in r2["schedule"] if x["kind"] != "feed"]
-    assert len(sleeps) >= 4 and sum(x["kind"] == "feed" for x in r2["schedule"]) >= 6
-    mins = lambda x: (int(x[:2]) * 60 + int(x[3:]) - 420) % 1440  # noqa: E731  minutes after 07:00
-    assert not any(mins(b["time"]) <= mins(f["time"]) < mins(b["end"]) for b in sleeps for f in r2["schedule"]
-                   if f["kind"] == "feed")
+    sleeps2, feeds2 = chain(r2)
+    assert len(sleeps2) >= 4 and len(feeds2) == len(sleeps2) and r2["schedule"][0]["time"] == "07:00"
 
 
-async def test_a_young_baby_with_sleeps_at_different_hours_each_day_still_gets_the_usual_number_of_blocks(client):
+async def test_a_young_baby_with_sleeps_at_different_hours_each_day_gets_a_day_with_no_holes(client):
     s, c, cid = await child(client, birthdate="2026-10-07")
     for d in range(4, 16):  # 5 sleeps a day; the day sleeps move by up to 2 hours from day to day
         shift = (d % 4) * 40
@@ -247,33 +273,37 @@ async def test_a_young_baby_with_sleeps_at_different_hours_each_day_still_gets_t
             add(s, cid, "nursing", local(d, h, 45), local(d, h, 55))
     s.commit()
     r = regime(s, c, BNE, NOW)
-    usual = [x for x in r["schedule"] if x["kind"] != "feed" and not x["change"]]
-    assert r["mode"] == "rhythm" and len(usual) == 5 and sum(x["kind"] == "nap" for x in usual) == 3
+    sleeps, feeds = chain(r)
+    assert r["mode"] == "rhythm" and sum(x["kind"] == "nap" for x in sleeps) >= 3
     assert {f["key"]: f["value"] for f in r["facts"]}["feeds_24h"] == "8"  # two sides are one feed
     assert not any("feeds in 24 hours" in n["text"] for n in r["nudges"])
-    mins = lambda x: (int(x[:2]) * 60 + int(x[3:]) - 420) % 1440  # noqa: E731
-    sleeps = [x for x in r["schedule"] if x["kind"] != "feed"]
-    assert not any(mins(b["time"]) <= mins(f["time"]) < mins(b["end"]) for b in sleeps for f in r["schedule"]
-                   if f["kind"] == "feed")
 
 
-async def test_day_sleeps_at_changing_hours_still_get_their_blocks_between_the_feeds(client):
-    # From the live server: 3 night sleeps at fixed hours, and 2 day sleeps at hours that change each day. With one
-    # count for the 24 hours the night took all blocks, and the plan showed 4 feeds in a row with no sleep.
+async def test_night_sleeps_that_move_from_day_to_day_do_not_give_hours_awake_at_night(client):
+    # From the live server (0.10.0): the sleeps of a baby of 7 weeks start at different times each night. The plan
+    # put blocks at the clock times with the most sleep, and showed the baby awake from 21:40 to 01:35, a feed at
+    # 22:20 that belonged to no wake, and a feed 10 minutes before a sleep two times.
     s, c, cid = await child(client, birthdate="2026-10-07")
-    for d in range(4, 16):
-        for h, m, length in ((20, 20, 65), (1, 30, 125), (4, 5, 145)):
-            add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
-        for h, length in ((8 + d % 3, 60), (13 + (d * 2) % 4, 90)):  # 08:00 to 10:00, and 13:00 to 16:00
-            add(s, cid, "sleep", local(d, h, 15), local(d, h, 15) + timedelta(minutes=length))
-        for h, m in ((0, 30), (3, 40), (6, 30), (9, 5), (11, 20), (13, 55), (16, 0), (18, 50), (21, 30)):
-            add(s, cid, "nursing", local(d, h, m), local(d, h, m) + timedelta(minutes=10))
+    for d in range(3, 16):
+        t = local(d, 6, 30) + timedelta(minutes=(d * 37) % 60)  # the morning wake moves by up to 1 hour
+        end = t + timedelta(hours=24)
+        k = 0
+        while t < end - timedelta(hours=2):  # cycles: a feed at the wake, awake, sleep. The lengths change.
+            add(s, cid, "nursing", t + timedelta(minutes=5), t + timedelta(minutes=20))
+            awake = 60 + (d * 17 + k * 29) % 60 if 6 <= t.hour < 20 else 30 + (d * 13 + k * 7) % 30
+            length = 60 + (d * 23 + k * 31) % 90 if 6 <= t.hour < 20 else 110 + (d * 19 + k * 11) % 60
+            a = t + timedelta(minutes=awake)
+            add(s, cid, "sleep", a, a + timedelta(minutes=length))
+            t, k = a + timedelta(minutes=length), k + 1
     s.commit()
     r = regime(s, c, BNE, NOW)
-    usual = [x for x in r["schedule"] if x["kind"] != "feed" and not x["change"]]
-    assert [x["kind"] for x in usual].count("nap") == 2 and [x["kind"] for x in usual].count("night") == 3
-    kinds = "".join("f" if x["kind"] == "feed" else "s" for x in r["schedule"])
-    assert "ffff" not in kinds  # no long run of feeds with no sleep between
+    assert r["mode"] == "rhythm" and r["basis"] == "own" and r["confidence"] == "normal"
+    sleeps, feeds = chain(r)
+    mins = lambda x: int(x[:2]) * 60 + int(x[3:])  # noqa: E731
+    night = [(mins(b["time"]) - mins(a["end"])) % 1440 for a, b in zip(sleeps, sleeps[1:], strict=False) if a["kind"] == "night"]
+    assert night and max(night) <= 75  # at night: feed, and sleep again
+    # The logs show a feed at each wake, so each feed of the plan is at a wake: the morning wake, or the end of a sleep.
+    assert all(f["time"] in {x["end"] for x in sleeps} for f in feeds if not f["change"]) and len(feeds) >= len(sleeps)
 
 
 async def test_a_young_baby_with_a_long_night_gets_naps_and_a_night(client):

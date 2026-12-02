@@ -6,6 +6,31 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-02
+
+### Changed
+
+- The day and night plan of a baby younger than 12 weeks is now a chain of cycles from the baby's usual morning
+  wake: wake, feed, awake time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that
+  part of the day. Before, the plan put sleep blocks at the clock times at which the baby slept most often. The
+  times of a young baby move from day to day, so real sleeps disappeared: the plan of a baby of 7 weeks showed 4
+  hours awake at night, and feeds that belonged to no wake.
+- The feeds of that plan go where the logs show them: after a wake, before a sleep, or at the baby's usual time
+  between two feeds.
+- The small step for more sleep (a young baby): one sleep starts 15 minutes earlier (two sleeps for a large step).
+  Before, the plan added a new sleep block at a clock time. The new feed for a baby with fewer than 8 feeds is now
+  before a sleep.
+- All times of the plan are on a grid of 15 minutes. Bedtime moves by 15 minutes in one plan (it was 20).
+- A young baby gets naps and a night block only when the logs show a night of 8 hours or more with one sleep of 5
+  hours or more in it. Before, a night of short sleeps could change the type of the plan from day to day.
+
+### Fixed
+
+- No feed of the plan is in a nap. A feed time from the logs that is in a nap moves to the nearer end of the nap.
+- When a feed and a sleep are at the same time, the plan shows the feed first.
+- A baby younger than 1 year whose logs show an awake time of two times the upper limit for the age gets a rough
+  guide with no steps, and the plan says that sleeps are possibly not logged.
+
 ## [0.10.0] - 2026-12-02
 
 ### Added
