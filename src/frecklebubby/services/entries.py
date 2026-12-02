@@ -1,6 +1,7 @@
 """Entries: validation, create, list, update, delete."""
 
-from datetime import datetime, timedelta
+import json
+from datetime import UTC, datetime, timedelta
 from typing import Any, get_args
 
 from pydantic import ValidationError
@@ -8,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
-from ..models import Child, Entry
+from ..models import Child, Entry, HbClash
 from ..plugins import registry
 from ..schemas import DATA_MODELS, END_OPTIONAL, END_REQUIRED, EntryIn, EntryPatch, EntryType
 from . import Ctx, Invalid, NotFound, plain_errors, to_utc
@@ -107,8 +108,19 @@ def list_entries(s: Session, ctx: Ctx, child_id: int, type_: str | list[str] | N
     return list(s.scalars(q.order_by(*order).offset(offset).limit(limit and max(1, min(limit, 1000)))))
 
 
+def snapshot(started: datetime, ended: datetime | None, data: dict, notes: str | None) -> dict[str, Any]:
+    """The values of an entry as plain JSON, to compare an import with an entry."""
+    def iso(t: datetime | None) -> str | None:
+        return t and t.astimezone(UTC).replace(microsecond=0).isoformat()
+
+    return json.loads(json.dumps({"started_at": iso(started), "ended_at": iso(ended), "data": data,
+                                  "notes": notes or None}, sort_keys=True, default=str))
+
+
 def update_entry(s: Session, ctx: Ctx, entry_id: int, body: EntryPatch) -> Entry:
     entry = get_entry(s, ctx, entry_id)
+    if entry.source == "import" and entry.imported is None:  # first edit here: from now on the sync leaves it alone
+        entry.imported = snapshot(entry.started_at, entry.ended_at, entry.data, entry.notes)
     changes = body.model_dump(exclude_unset=True)
     if "started_at" in changes and changes["started_at"] is None:
         raise Invalid("started_at: must not be null")
@@ -126,6 +138,15 @@ def update_entry(s: Session, ctx: Ctx, entry_id: int, body: EntryPatch) -> Entry
 
 def delete_entry(s: Session, ctx: Ctx, entry_id: int) -> None:
     entry = get_entry(s, ctx, entry_id)
+    if entry.source == "import" and (entry.external_id or "").startswith("hb:"):
+        # the Huckleberry sync must not bring a deleted entry back
+        _, tracker, row = entry.external_id.split(":", 2)
+        ext = f"hb:{tracker}:{row.rsplit('/', 1)[-1]}"
+        clash = s.scalar(select(HbClash).where(HbClash.external_id == ext)) or HbClash(external_id=ext)
+        clash.family_id, clash.child_id, clash.kind, clash.entry_id, clash.decision = (
+            ctx.fam.id, entry.child_id, "deleted", None, "mine")
+        s.add(clash)
+        s.flush()
     s.delete(entry)
     s.commit()
     registry.emit("entry_deleted", entry=entry)

@@ -32,7 +32,8 @@ class Base(DeclarativeBase):
 
 
 # (table, column, SQL type) of nullable columns added after a release; init_db adds them to old databases.
-NEW_COLUMNS = [("child", "due_date", "DATE"), ("chat_message", "logged", "JSON")]
+NEW_COLUMNS = [("child", "due_date", "DATE"), ("chat_message", "logged", "JSON"),
+               ("entry", "imported", "JSON")]
 
 
 def init_db(data_dir: Path) -> None:

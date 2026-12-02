@@ -38,6 +38,17 @@ async def _reminder_loop() -> None:
         await asyncio.sleep(60)
 
 
+async def _sync_loop() -> None:
+    from .importer import huckleberry
+
+    while True:
+        await asyncio.sleep(300)
+        try:
+            await huckleberry.sync_due()
+        except Exception:
+            log.exception("Huckleberry sync failed")
+
+
 def _tick_once() -> None:
     with SessionLocal() as s:
         tick(s, utcnow())
@@ -84,6 +95,7 @@ def create_app(scheduler: bool = True) -> FastAPI:
     async def lifespan(app: FastAPI):
         async with mcp_app.lifespan(app):
             task = asyncio.create_task(_reminder_loop()) if scheduler else None
+            sync = asyncio.create_task(_sync_loop()) if scheduler else None
             if scheduler and voice.available():
                 threading.Thread(target=voice.warm, daemon=True).start()
             try:
@@ -91,6 +103,7 @@ def create_app(scheduler: bool = True) -> FastAPI:
             finally:
                 if task:
                     task.cancel()
+                    sync.cancel()
 
     app = FastAPI(title="Frecklebubby", version=version("frecklebubby"), lifespan=lifespan,
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)

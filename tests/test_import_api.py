@@ -6,6 +6,7 @@ import json
 import logging
 import sys
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 import pytest
 
@@ -14,7 +15,7 @@ pytest.importorskip("huckleberry_api")
 from frecklebubby.config import get_settings  # noqa: E402
 from frecklebubby.db import SessionLocal  # noqa: E402
 from frecklebubby.importer import fake, huckleberry  # noqa: E402
-from frecklebubby.models import Entry, ImportJob  # noqa: E402
+from frecklebubby.models import Entry, HbAccount, ImportJob, Notification  # noqa: E402
 
 from .conftest import as_user, make_family  # noqa: E402
 
@@ -29,8 +30,8 @@ def hb(monkeypatch):
     client = fake.FakeHuckleberry(copy.deepcopy(fake.ROWS))
 
     @asynccontextmanager
-    async def factory(email, password, timezone):
-        if password == fake.WRONG_PASSWORD:
+    async def factory(email, password, timezone, token=None):
+        if password == fake.WRONG_PASSWORD or token == "bad":
             raise huckleberry.SignInFailed
         yield client
 
@@ -266,3 +267,84 @@ async def test_bad_input(client, hb):
     r = await client.post("/api/v1/import/huckleberry", headers=h,
                           json={"email": "not-an-email", "password": PASSWORD, "timezone": "UTC"})
     assert r.status_code == 422 and PASSWORD not in r.text
+
+
+async def test_keep_in_sync(client, hb):
+    h, own = await make_family(client)
+    sign_in = {"email": "parent@example.com", "password": PASSWORD, "timezone": "Australia/Brisbane"}
+    kids = (await client.post("/api/v1/import/huckleberry/children", headers=h, json=sign_in)).json()
+    assert kids == [{"cid": "fake-mia", "name": "Mia", "child_id": None},
+                    {"cid": "fake-leo", "name": "Leo", "child_id": None}]
+    assert (await client.get("/api/v1/import/huckleberry/sync", headers=h)).json()["enabled"] is False
+
+    # Only Mia, into the child of the family, with sync each 2 hours over the last 24 hours.
+    r = await client.post("/api/v1/import/huckleberry", headers=h, json=sign_in | {
+        "children": [{"cid": "fake-mia", "child_id": own, "sync": True}], "every_hours": 2, "lookback_hours": 24})
+    job = await finish(client, h, r.json()["job_id"])
+    assert job["status"] == "done" and job["progress"]["children"] == 1, job
+    assert {e.child_id for e in imported_entries()} == {own}
+    state = (await client.get("/api/v1/import/huckleberry/sync", headers=h)).json()
+    assert (state["enabled"], state["every_hours"], state["lookback_hours"], state["children"]) == (True, 2, 24, [own])
+    with SessionLocal() as s:
+        account = s.query(HbAccount).one()
+        assert "fake-token" not in account.token and PASSWORD not in account.token  # encrypted, and no password
+    count = len(imported_entries())
+
+    mia = hb.rows["fake-mia"]
+    nap, night = (next(e for e in mia["sleep"] if e.id == f"fake-mia-{k}") for k in ("nap0", "night0"))  # 3 h, 14 h ago
+    old = next(e for e in mia["sleep"] if e.id == "fake-mia-nap2")  # 51 hours ago: not in the window
+
+    def entry(row):
+        return next(e for e in imported_entries() if e.external_id == f"hb:sleep:{row.id}")
+
+    # Here: edit the night, delete a nappy, and log a bottle. In Huckleberry: change the night, delete two naps,
+    # and log the same bottle 2 minutes later.
+    r = await client.patch(f"/api/v1/entries/{entry(night).id}", headers=h, json={"notes": "Mine"})
+    assert r.status_code == 200, r.text
+    nappy = mia["diaper"][0]
+    gone = next(e for e in imported_entries() if e.external_id == f"hb:diaper:{nappy.id}")
+    assert (await client.delete(f"/api/v1/entries/{gone.id}", headers=h)).status_code == 204
+    bottle = copy.deepcopy(next(e for e in mia["feed"] if e.id == "fake-mia-bottle0"))
+    bottle.id, bottle.data.start = "new-bottle", fake.NOW.timestamp() - 3600
+    r = await client.post(f"/api/v1/children/{own}/entries", headers=h, json={
+        "type": "bottle", "started_at": (fake.NOW - timedelta(minutes=62)).isoformat(), "data": {"amount_ml": 90}})
+    assert r.status_code == 201, r.text
+    local = r.json()["id"]
+    night.data.duration = 9 * 3600
+    mia["feed"].append(bottle)
+    mia["sleep"].remove(nap)
+    mia["sleep"].remove(old)
+
+    await huckleberry.sync_account(account.id)
+    ext = {e.external_id for e in imported_entries()}
+    assert f"hb:sleep:{nap.id}" not in ext  # gone from Huckleberry, in the window: deleted here
+    assert f"hb:sleep:{old.id}" in ext  # gone from Huckleberry, older than the window: stays
+    assert f"hb:diaper:{nappy.id}" not in ext and "hb:feed:new-bottle" not in ext  # not brought back; not doubled
+    assert entry(night).notes == "Mine" and len(imported_entries()) == count - 2
+    review = (await client.get("/api/v1/import/huckleberry/review", headers=h)).json()
+    assert sorted((c["kind"], c["mine"]["type"]) for c in review) == [("double", "bottle"), ("edited", "sleep")]
+    with SessionLocal() as s:
+        assert [n.title for n in s.query(Notification)] == ["Huckleberry entries need review"]
+
+    # A second sync asks nothing new. Then: Huckleberry wins for the night, and the two bottles stay.
+    await huckleberry.sync_account(account.id)
+    assert len((await client.get("/api/v1/import/huckleberry/review", headers=h)).json()) == 2
+    for c in review:
+        r = await client.post("/api/v1/import/huckleberry/review", headers=h, json={
+            "decision": "theirs" if c["kind"] == "edited" else "both", "ids": [c["id"]]})
+        assert r.status_code == 204, r.text
+    assert (await client.get("/api/v1/import/huckleberry/review", headers=h)).json() == []
+    assert entry(night).notes != "Mine" and entry(night).imported is None
+    assert "hb:feed:new-bottle" in {e.external_id for e in imported_entries()}
+    assert (await client.get(f"/api/v1/entries/{local}", headers=h)).status_code == 200
+
+    # A token that Huckleberry refuses stops the sync and tells the family. Off deletes the token.
+    with SessionLocal() as s:
+        s.query(HbAccount).one().token = huckleberry._fernet().encrypt(b"bad").decode()
+        s.commit()
+    await huckleberry.sync_account(account.id)
+    assert "stopped" in (await client.get("/api/v1/import/huckleberry/sync", headers=h)).json()["error"]
+    await huckleberry.sync_due()  # a stopped sync does not run
+    assert (await client.delete("/api/v1/import/huckleberry/sync", headers=h)).status_code == 204
+    with SessionLocal() as s:
+        assert s.query(HbAccount).count() == 0

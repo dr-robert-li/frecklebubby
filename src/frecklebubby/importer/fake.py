@@ -122,6 +122,8 @@ ROWS = {"fake-mia": _rows("fake-mia", older=False), "fake-leo": _rows("fake-leo"
 class FakeHuckleberry:
     """Answers like HuckleberryAPI. `rows` is {child_uid: {tracker: [HistoryEntry]}}."""
 
+    token = "fake-token"
+
     def __init__(self, rows: dict | None = None) -> None:
         self.rows = rows if rows is not None else ROWS
 
@@ -137,7 +139,8 @@ class FakeHuckleberry:
 
 
 @asynccontextmanager
-async def fake_client(email: str, password: str, timezone: str) -> AsyncIterator[FakeHuckleberry]:
+async def fake_client(email: str, password: str, timezone: str,
+                      token: str | None = None) -> AsyncIterator[FakeHuckleberry]:
     if password == WRONG_PASSWORD:
         raise SignInFailed
     yield FakeHuckleberry()
