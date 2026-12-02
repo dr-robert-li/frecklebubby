@@ -124,7 +124,7 @@
 				{#each BACK as n (n)}<option value={n}>{days(n)}</option>{/each}
 			</select></label>
 		<button class="ghost wide" onclick={stopSync}>Turn off sync</button>
-		<p class="muted small">Turn off deletes the stored sign-in. Your entries stay.</p>
+		<p class="muted small">Turn off deletes the stored sign-in and its key. Your entries stay.</p>
 	</section>
 {/if}
 

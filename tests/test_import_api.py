@@ -289,6 +289,8 @@ async def test_keep_in_sync(client, hb):
         account = s.query(HbAccount).one()
         assert "fake-token" not in account.token and PASSWORD not in account.token  # encrypted, and no password
     count = len(imported_entries())
+    key = huckleberry._key_file(account.family_id)
+    assert key.exists() and key.stat().st_mode & 0o777 == 0o600
 
     mia = hb.rows["fake-mia"]
     nap, night = (next(e for e in mia["sleep"] if e.id == f"fake-mia-{k}") for k in ("nap0", "night0"))  # 3 h, 14 h ago
@@ -361,7 +363,7 @@ async def test_keep_in_sync(client, hb):
 
     # A token that Huckleberry refuses stops the sync and tells the family. Off deletes the token.
     with SessionLocal() as s:
-        s.query(HbAccount).one().token = huckleberry._fernet().encrypt(b"bad").decode()
+        s.query(HbAccount).one().token = huckleberry._fernet(account.family_id).encrypt(b"bad").decode()
         s.commit()
     await huckleberry.sync_account(account.id)
     assert "stopped" in (await client.get("/api/v1/import/huckleberry/sync", headers=h)).json()["error"]
@@ -369,3 +371,4 @@ async def test_keep_in_sync(client, hb):
     assert (await client.delete("/api/v1/import/huckleberry/sync", headers=h)).status_code == 204
     with SessionLocal() as s:
         assert s.query(HbAccount).count() == 0
+    assert key.exists() is False  # off also deletes the key of the family

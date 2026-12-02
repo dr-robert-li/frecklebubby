@@ -21,9 +21,11 @@ import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -332,15 +334,18 @@ def _factory() -> Factory:
     return real_client
 
 
-def _fernet():
-    """The key for the stored sign-in token: SYNC_KEY, or a key file in DATA_DIR made at the first use."""
-    from cryptography.fernet import Fernet
+def _key_file(family_id: int) -> Path:
+    return get_settings().data_dir / "keys" / "huckleberry" / f"{family_id}.key"
 
-    st = get_settings()
-    secret = st.sync_key
+
+def _fernet(family_id: int) -> Fernet:
+    """The key for the stored sign-in token of a family: its own key file, made at the first use. "Turn off sync"
+    deletes the file. With SYNC_KEY set, that one key is used and there are no files."""
+    secret = get_settings().sync_key
     if not secret:
-        path = st.data_dir / "sync.key"
+        path = _key_file(family_id)
         if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             path.touch(mode=0o600)
             path.write_text(Fernet.generate_key().decode())
         secret = path.read_text()
@@ -391,7 +396,7 @@ def start_job(s: Session, ctx: Ctx, email: str, password: str, timezone: str, in
     for child_id in targets:
         family_child(s, ctx, child_id)  # 404 for a child of another family
     if sync:
-        _fernet()  # a key that cannot be made must stop the request, not the end of the import
+        _fernet(ctx.fam.id)  # a key that cannot be made must stop the request, not the end of the import
     _recover(s)
     if ctx.fam.id in _SYNCING or s.scalar(select(ImportJob.id).where(
             ImportJob.family_id == ctx.fam.id, ImportJob.status.in_(("pending", "running")))):
@@ -596,7 +601,7 @@ def _save_account(family_id: int, user_id: int, token: str, timezone: str, sync:
                   children: dict[str, int]) -> None:
     with SessionLocal() as s:
         account = s.scalar(select(HbAccount).where(HbAccount.family_id == family_id)) or HbAccount(family_id=family_id)
-        account.user_id, account.token, account.timezone = user_id, _fernet().encrypt(token.encode()).decode(), timezone
+        account.user_id, account.token, account.timezone = user_id, _fernet(family_id).encrypt(token.encode()).decode(), timezone
         account.children, account.error, account.last_run_at = children, None, utcnow()
         account.every_hours, account.lookback_hours = sync["every_hours"], sync["lookback_hours"]
         s.add(account)
@@ -624,11 +629,12 @@ def set_sync(s: Session, ctx: Ctx, every_hours: int | None, lookback_hours: int 
 
 
 def stop_sync(s: Session, ctx: Ctx) -> None:
-    """Turn the sync off and delete the stored sign-in token."""
+    """Turn the sync off: delete the stored sign-in token and the key of the family."""
     account = s.scalar(select(HbAccount).where(HbAccount.family_id == ctx.fam.id))
     if account is not None:
         s.delete(account)
         s.commit()
+    _key_file(ctx.fam.id).unlink(missing_ok=True)
 
 
 async def sync_due() -> None:
@@ -653,7 +659,7 @@ async def sync_account(account_id: int) -> None:
     error, token = None, None
     _SYNCING.add(family_id)
     try:
-        saved = _fernet().decrypt(account.token.encode()).decode()
+        saved = _fernet(family_id).decrypt(account.token.encode()).decode()
         async with _factory()("", "", account.timezone, saved) as hb:
             token = hb.token
             for cid, child_id in account.children.items():
@@ -663,7 +669,7 @@ async def sync_account(account_id: int) -> None:
                 for tracker, rows, complete in read:
                     await asyncio.to_thread(_store, family_id, child_id, account.user_id, tracker, rows, now,
                                             progress, first if some and complete else None)
-    except SignInFailed:
+    except (SignInFailed, InvalidToken):  # InvalidToken: the key of the stored token is gone
         error = "Huckleberry sign-in failed. The sync is stopped. Sign in again on the import page to start it again."
     except Exception as err:  # the next run tries again
         log.error("Huckleberry sync of family %s failed: %s: %s", family_id, type(err).__name__, err)
@@ -679,7 +685,7 @@ def _after_sync(account_id: int, now: datetime, token: str | None, error: str | 
             return
         account.last_run_at, account.error = now, error
         if token:
-            account.token = _fernet().encrypt(token.encode()).decode()
+            account.token = _fernet(account.family_id).encrypt(token.encode()).decode()
         s.commit()
         day = now.date().isoformat()
         if error:

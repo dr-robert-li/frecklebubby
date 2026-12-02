@@ -16,8 +16,9 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 - Keep in sync: the server can read Huckleberry again each 1 to 24 hours and look back 24 hours to 7 days. The
   sync goes one way, from Huckleberry to Frecklebubby. An entry that you delete in Huckleberry in the look-back
   time is also deleted here, if it came from Huckleberry and you did not edit it here.
-- Keep in sync stores a sign-in token, not the password. The token is encrypted with the new setting `SYNC_KEY`,
-  or with a key file in the data folder when `SYNC_KEY` is empty. "Turn off sync" deletes the token.
+- Keep in sync stores a sign-in token, not the password. The token is encrypted with a key that each family has
+  for itself, in a file in the data folder (`keys/huckleberry/`). "Turn off sync" deletes the token and the key.
+  An admin can set the new optional setting `SYNC_KEY` to use one key from `.env` and no key files.
 - Entries to review: a Huckleberry entry that is the same event as an entry made here (same type, start times
   not more than 5 minutes apart), or that changed after you edited it here, is not copied. The import page lists
   these pairs with "Keep mine", "Use Huckleberry" and "Keep both". The import shows the number in its result. The

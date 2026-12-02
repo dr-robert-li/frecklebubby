@@ -29,13 +29,15 @@ You can use the two apps together for some time. Set **Keep in sync** for a chil
   entries come to Frecklebubby. An entry that you delete in Huckleberry in that time is also deleted here, but
   only if it came from Huckleberry and you did not edit it here.
 - The sync goes one way. Nothing goes to Huckleberry.
-- The server stores a sign-in token for Huckleberry, not your password. The token is encrypted with `SYNC_KEY`
-  from `.env`. If `SYNC_KEY` is empty, the server makes a key file `sync.key` in the data folder. A key in `.env`
-  is safer, because a copy of the data folder then cannot read the token. The encryption cannot protect the
-  token from a person who controls the server.
+- The server stores a sign-in token for Huckleberry, not your password. The token is encrypted with a key that
+  only your family has. The key is a file in the data folder, in `keys/huckleberry/`. The server makes it when
+  you turn sync on. An admin does not need to do anything.
+- The encryption protects the token in a copy of the database. It cannot protect the token from a person who
+  controls the server.
+- An admin can set `SYNC_KEY` in `.env`. Then that one key is used for all families and there are no key files.
 - If Huckleberry refuses the sign-in, the sync stops and you get a notification. Sign in again on the import
   page to start it again.
-- **Turn off sync** deletes the token. Your entries stay.
+- **Turn off sync** deletes the token and the key of your family. Your entries stay.
 - Huckleberry gives no official support for this access. They can change or block it at any time. Then the sync
   stops, and your data in the two apps stays safe.
 
@@ -59,7 +61,8 @@ This project is not affiliated with Huckleberry Labs Inc.
 ## Backup
 
 All data is in one SQLite database in the data folder (`/data` in the container, the volume `data`). The same folder
-has the key for push notifications (`vapid_private.pem`). Keep the two together.
+has the key for push notifications (`vapid_private.pem`) and the keys of keep in sync (`keys/`). Keep them together.
+Without the keys of keep in sync, each user signs in to Huckleberry again.
 
 ```bash
 # copy the database out of the running container (safe while it runs)

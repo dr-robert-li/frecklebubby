@@ -7,6 +7,9 @@
 !.env.example
 .config/
 /data/
+# Keys of "keep in sync" (in the data folder; listed here too, so a key can never go into git)
+keys/
+*.key
 *.db
 *.db-*
 
