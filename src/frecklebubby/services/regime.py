@@ -449,7 +449,7 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
         if at + length["value"] > bed["value"] - 30:  # no room before bedtime
             break
         own_starts = [d["starts"][i] - d["day"] * DAY for d in kdays]
-        b = {"start": at, "end": at + length["value"], "kind": "nap", "label": f"Nap {i + 1}" if k > 1 else "Nap",
+        b = {"start": at, "end": at + length["value"], "kind": "nap", "label": f"Nap time {i + 1}" if k > 1 else "Nap time",
              "basis": ww["basis"]}
         if len(own_starts) >= MIN_OWN:
             b["low"], b["high"] = pct(own_starts, 0.1), pct(own_starts, 0.9)
@@ -555,8 +555,12 @@ def _young(age: Age, eps, feeds: list[int], night0: int, night1: int, facts,
         start, t = q(t + a * scale), t + (a + sl) * scale
         blocks.append({"start": start, "end": max(q(t), start + GRID), "basis": basis})
     blocks[-1]["end"] = wake + DAY
-    for i, b in enumerate(blocks, 1):  # the night of the plan: from the night time of the profile to the morning wake
-        b.update(kind="night" if (b["start"] - wake) % DAY >= (night0 - wake) % DAY else "nap", label=f"Sleep {i}")
+    for b in blocks:  # the night of the plan: from the night time of the profile to the morning wake
+        b["kind"] = "night" if (b["start"] - wake) % DAY >= (night0 - wake) % DAY else "nap"
+    for kind, word in (("nap", "Nap time"), ("night", "Night sleep")):  # the names tell the day from the night
+        same = [b for b in blocks if b["kind"] == kind]
+        for i, b in enumerate(same, 1):
+            b["label"] = f"{word} {i}" if len(same) > 1 else word
     return blocks, len(logged), wake - 1, total and total["value"], _chain_feeds(age, eps, feeds, blocks, wake, months)
 
 

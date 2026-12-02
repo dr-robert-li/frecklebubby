@@ -20,6 +20,9 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 - The small step for more sleep (a young baby): one sleep starts 15 minutes earlier (two sleeps for a large step).
   Before, the plan added a new sleep block at a clock time. The new feed for a baby with fewer than 8 feeds is now
   before a sleep.
+- The plan shows the day and the night as two parts, each with its own background shade and a label on the side
+  ("Day", "Night"). A sleep of the day is "Nap time" and a sleep of the night is "Night sleep", with a number when
+  there is more than one. Before, a young baby had "Sleep 1" to "Sleep 8" with no difference between day and night.
 - All times of the plan are on a grid of 15 minutes. Bedtime moves by 15 minutes in one plan (it was 20).
 - A young baby gets naps and a night block only when the logs show a night of 8 hours or more with one sleep of 5
   hours or more in it. Before, a night of short sleeps could change the type of the plan from day to day.

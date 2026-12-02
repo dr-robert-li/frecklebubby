@@ -30,7 +30,7 @@ test('5 months: typical times first, then the child\'s own sleep blocks with the
 	await expect(plan).toContainText('own logs of the last 14 days');
 	await expect(plan.locator('.schedule li')).toHaveText([
 		// all times are on the grid of 15 minutes
-		/06:15\s*Feed/, /08:30\s*Nap 1 to 09:30/, /09:45\s*Feed/, /12:00\s*Nap 2 to 13:15/, /13:15\s*Feed/, /15:30\s*Nap 3 to 16:00/, /16:15\s*Feed/,
+		/06:15\s*Feed/, /08:30\s*Nap time 1 to 09:30/, /09:45\s*Feed/, /12:00\s*Nap time 2 to 13:15/, /13:15\s*Feed/, /15:30\s*Nap time 3 to 16:00/, /16:15\s*Feed/,
 		/19:00\s*Feed/, /19:30\s*Night sleep to 06:15/, /23:00\s*Feed/, /03:15\s*Feed/
 	]);
 	await expect(plan.getByRole('note', { name: 'Steps and checks in this plan' })).toHaveCount(0);
