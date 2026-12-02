@@ -6,7 +6,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.10.7]
+## [0.10.7] - 2026-12-02
 
 ### Fixed
 
