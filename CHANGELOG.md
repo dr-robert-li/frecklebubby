@@ -6,6 +6,8 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-02
+
 ### Added
 
 - Tablet Mode: a wide layout for a window of 960 px or more (a tablet on its side, a laptop, a desktop

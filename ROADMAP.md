@@ -9,7 +9,7 @@ State on 23 November 2026:
 |---|---|
 | 1. Localisation, first language: Simplified Chinese | Not started. Two decisions are open. |
 | 2. Cry recordings as a labelled dataset | The app part is released (0.9.0). The plug-in runs on the server of the owner. The training pipeline is not started. |
-| 3. Tablet Mode: a wide layout for large screens | Step 1 is in work on the branch `tablet-mode`. |
+| 3. Tablet Mode: a wide layout for large screens | Step 1 is released in 0.10.0. Step 2 (the dashboard view) is not started. |
 
 ## 1. Localisation, first language: Simplified Chinese
 
@@ -133,7 +133,7 @@ Decided:
 - **Each other screen gets a wide layout too:** History, Reports, the assistant, Notifications and Settings. For
   example, History shows the week and the selected day side by side.
 
-Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. The release is 0.10.0.
+Task list, step 1 (the wide layout). Released in 0.10.0.
 
 - [x] 1. **The mode switch.** One state `wide` from the width of the window (start value: 960 px, so that an iPad
   in portrait keeps the phone layout). A setting in **Settings > Appearance** forces the phone layout. The value
@@ -158,7 +158,7 @@ Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. Th
   iPad in portrait (820 × 1180) keeps the phone layout. One test of the setting that forces the phone layout.
   The present tests at the phone size must pass with no change.
 - [x] 12. **Docs.** New screenshots, a page in `docs/`, the README, the landing page and the changelog.
-- [ ] 13. **Release 0.10.0.** The full release procedure, with the private image and the live check.
+- [x] 13. **Release 0.10.0.** The full release procedure, with the private image and the live check.
 
 To do, step 2 (the dashboard view), release 0.11.0:
 
