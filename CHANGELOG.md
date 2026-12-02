@@ -6,7 +6,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.10.6]
+## [0.10.6] - 2026-12-02
 
 The day and night plan shows sleep only. The feeds are a note.
 
