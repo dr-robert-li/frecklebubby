@@ -6,6 +6,38 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-02
+
+The rules for naps and the night from 1 to 5 years now follow a review of the full papers.
+
+### Changed
+
+- The day and night plan never makes a nap shorter. From 2 years, a long or late nap with a late or short night
+  gets one note in "Steps and checks in this plan". The note says what the logs show, and that an earlier or
+  shorter nap is one thing to try (Thorpe et al. 2015, a review with evidence of low quality). Before, the plan
+  ended the nap 15 minutes earlier and named "2 hours at most, awake by 15:00" as the usual advice. These two
+  numbers are not research findings. The Raising Children Network source is removed.
+- From 2 years, the plan follows the days with a nap in the logs of the last 14 days. A nap on 8 in 10 days or
+  more is in the plan. A nap on 1 in 4 days or more is in the plan with the tag "some days", at the usual nap
+  time. A nap on fewer days is not in the plan, and it comes back when the logs show it again.
+- With a nap on some days, one note says that bedtime can be up to 30 minutes earlier on a day with no nap
+  (Lassonde et al. 2016). The plan never adds the length of a nap to the night.
+- The sleep in 24 hours counts a nap on some days by its share of the days.
+- The API row of the plan has a new field `optional`.
+- The recommended sleep at 4 to 11 months is 12 to 16 hours (American Academy of Sleep Medicine 2016). It was 12 to
+  15 hours.
+- From 3 years the plan says "A nap is included if the child has one" with the recommended sleep.
+- The typical night for the age from 2 years has the name "Night, bedtime to wake time". It is not measured sleep.
+- With few logs, the nap length for the age stays in the common range: about 1 to 2 hours from 2 to 4 years, and
+  about 1 to 1.5 hours from 4 to 5 years.
+
+### Fixed
+
+- The note for 4 to 5 years said that about 8 in 10 children have stopped napping. It now says that about 1 in 5
+  children still naps, with large differences between countries (Staton et al. 2020).
+- With no sleep norms file, the plan showed 1 nap for a baby younger than 12 months. It now shows 3 naps to 5
+  months and 2 naps from 6 to 11 months.
+
 ## [0.10.2] - 2026-12-02
 
 The feeding rules of the day and night plan now follow a review of the full papers. Consensus documents and
