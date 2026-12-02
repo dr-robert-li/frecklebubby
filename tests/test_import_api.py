@@ -352,6 +352,13 @@ async def test_keep_in_sync(client, hb):
     await huckleberry.sync_account(account.id)
     assert len(imported_entries()) == count  # the two deleted naps are gone; the bottle and the nappy are back
 
+    # Deleted again: it goes back on the left-out list, and the next sync does not bring it back.
+    back = next(e for e in imported_entries() if e.external_id == f"hb:diaper:{nappy.id}")
+    assert (await client.delete(f"/api/v1/entries/{back.id}", headers=h)).status_code == 204
+    await huckleberry.sync_account(account.id)
+    assert f"hb:diaper:{nappy.id}" not in {e.external_id for e in imported_entries()}
+    assert len((await client.get("/api/v1/import/huckleberry/review?left_out=true", headers=h)).json()) == 1
+
     # A token that Huckleberry refuses stops the sync and tells the family. Off deletes the token.
     with SessionLocal() as s:
         s.query(HbAccount).one().token = huckleberry._fernet().encrypt(b"bad").decode()
