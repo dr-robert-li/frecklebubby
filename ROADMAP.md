@@ -145,8 +145,8 @@ Task list, step 1 (the wide layout). The work is on the branch `tablet-mode`. Th
 - [x] 4. **Home.** Left column: the timers, the next sleep, the "What happened?" field and the tiles. The other
   room: the panels Today, Day and night plan, Insights with the week pattern, and Assistant (the full chat). The
   chat on Home and the chat on the assistant screen show the same conversation.
-- [x] 5. **The panel selection and order.** Each panel can be shown or hidden, and moved (with its handle, or with
-  buttons in the panels sheet). The selection and the order are kept on the device.
+- [x] 5. **The panel selection and order.** The panels button in the header starts an edit mode. There, each
+  panel can be hidden or shown, and moved with a drag or the arrow keys. The selection and the order are kept on the device.
 - [x] 6. **History.** The week pattern and the selected day side by side.
 - [x] 7. **Reports.** The charts in two columns. The growth chart uses the full width.
 - [x] 8. **Assistant.** The chat and the selected tab (Insights, Sleep plan or Milestones) side by side.

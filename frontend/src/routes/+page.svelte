@@ -6,7 +6,6 @@
 	import DayNightPlan from '#lib/DayNightPlan.svelte';
 	import Insights from '#lib/Insights.svelte';
 	import Pattern from '#lib/Pattern.svelte';
-	import Sheet from '#lib/Sheet.svelte';
 	import { layout as screen } from '#lib/wide.svelte.ts';
 	import CrySheet from '#lib/CrySheet.svelte';
 	import EntrySheet from '#lib/EntrySheet.svelte';
@@ -60,21 +59,43 @@
 		order = rest;
 		store(ORDER_KEY, order);
 	}
+	// --- edit mode of the panels: the panels button in the header starts and stops it ---
+	const pEdit = $derived(screen.panelEdit && screen.wide);
+	$effect(() => () => void (screen.panelEdit = false)); // leave Home: the edit mode ends
 	let dragged = $state('');
 	let pOver = $state('');
+	let shiftBy = $state({ x: 0, y: 0 });
+	let grabAt = { x: 0, y: 0, scroll: 0 };
 	// Pointer events, not the HTML drag events: the same code for a mouse, a finger and a pen.
-	function gripDown(e: PointerEvent, k: string) {
+	function panelDown(e: PointerEvent, k: string) {
 		e.preventDefault();
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		dragged = pOver = k;
+		grabAt = { x: e.clientX, y: e.clientY, scroll: scrollY };
+		shiftBy = { x: 0, y: 0 };
+		dragged = k;
 	}
-	function gripMove(e: PointerEvent) {
+	function panelMove(e: PointerEvent) {
 		if (!dragged) return;
-		pOver = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? '';
+		// near the top or the bottom of the window, the page moves, so that each panel is in reach
+		if (e.clientY < 90) scrollBy(0, -24);
+		else if (e.clientY > innerHeight - 130) scrollBy(0, 24);
+		shiftBy = { x: e.clientX - grabAt.x, y: e.clientY - grabAt.y + scrollY - grabAt.scroll };
+		// the panel below the pointer; the panel that moves is on top, so skip it
+		const el = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-panel]')).find((x) => x && x.dataset.panel !== dragged);
+		pOver = el?.dataset.panel ?? '';
 	}
-	function gripUp() {
-		if (dragged && pOver && pOver !== dragged) movePanel(dragged, order.indexOf(pOver));
+	function panelUp() {
+		if (dragged && pOver) movePanel(dragged, order.indexOf(pOver));
 		dragged = pOver = '';
+	}
+	/** The keyboard way: the arrow keys move the panel to the place of the shown panel before or after it. */
+	function panelKey(e: KeyboardEvent, k: string) {
+		const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+		if (!step) return;
+		e.preventDefault();
+		const shown = order.filter((x) => panels[x]);
+		const other = shown[shown.indexOf(k) + step];
+		if (other) movePanel(k, order.indexOf(other));
 	}
 	const wide = $derived(screen.wide);
 	// the last 7 days, for the week pattern in the insights panel
@@ -301,15 +322,30 @@
 	</div>
 
 	<div class="side">
+	{#if pEdit}
+		<div class="panelbar card" role="toolbar" aria-label="Change the panels">
+			<p class="small"><strong>Change the panels.</strong> Drag a panel to move it. This is for this device only.</p>
+			<div class="row">
+				{#each order.filter((k) => !panels[k]) as k (k)}
+					<button class="ghost small" onclick={() => setPanel(k, true)}><Icon name="plus" size={18} /> {label(k)}</button>
+				{/each}
+				<button class="small done" onclick={() => (screen.panelEdit = false)}>Done</button>
+			</div>
+		</div>
+	{/if}
 	<div class="panels">
 	{#each order as k (k)}
 	{#if k === 'today' ? s && (!wide || panels.today) : wide && panels[k]}
-		<div class="panel" class:chatpanel={k === 'chat'} class:over={pOver === k && dragged !== k} class:dragged={dragged === k} data-panel={k}>
-			{#if wide}
-				<!-- the pointer way; the panels sheet has buttons for the same task -->
-				<span class="grip" aria-hidden="true" title="Move this panel"
-					onpointerdown={(e) => gripDown(e, k)} onpointermove={gripMove} onpointerup={gripUp} onpointercancel={() => (dragged = pOver = '')}><Icon name="grip" size={20} /></span>
+		<div class="panel" class:chatpanel={k === 'chat'} class:editing={pEdit} class:over={pOver === k} class:dragged={dragged === k} data-panel={k}
+			style:transform={dragged === k ? `translate(${shiftBy.x}px, ${shiftBy.y}px)` : undefined}>
+			{#if pEdit}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a panel that the person moves: pointer, or arrow keys) -->
+				<div class="mover" tabindex="0" role="group" aria-label="{label(k)}. Move this panel with the arrow keys."
+					onpointerdown={(e) => panelDown(e, k)} onpointermove={panelMove} onpointerup={panelUp} onpointercancel={() => (dragged = pOver = '')}
+					onkeydown={(e) => panelKey(e, k)}></div>
+				<button class="hide small" onclick={() => setPanel(k, false)} aria-label="Hide {label(k)}"><Icon name="close" size={18} /> Hide</button>
 			{/if}
+			<div class="content" inert={pEdit}>
 			{#if k === 'today' && s}
 				{@const d = s.today}
 				<section class="card">
@@ -336,6 +372,7 @@
 				<h2 class="sr-only">Assistant</h2>
 				<Chat />
 			{/if}
+			</div>
 		</div>
 	{/if}
 	{/each}
@@ -346,21 +383,6 @@
 	</div>
 	</div>
 
-	{#if screen.panelEdit && wide}
-		<Sheet title="Panels on Home" onclose={() => (screen.panelEdit = false)}>
-			<p class="muted small">Select what Home shows on a wide screen, and the order. You can also move a panel on Home with its handle. This setting is for this device only.</p>
-			<ul class="list order">
-				{#each order as k, i (k)}
-					<li>
-						<label class="check"><input type="checkbox" checked={panels[k]} onchange={(e) => setPanel(k, e.currentTarget.checked)} /> {label(k)}</label>
-						<button class="ghost small" disabled={i === 0} onclick={() => movePanel(k, i - 1)} aria-label="Move {label(k)} up"><Icon name="up" size={18} /></button>
-						<button class="ghost small" disabled={i === order.length - 1} onclick={() => movePanel(k, i + 1)} aria-label="Move {label(k)} down"><Icon name="down" size={18} /></button>
-					</li>
-				{/each}
-			</ul>
-			<button class="wide" onclick={() => (screen.panelEdit = false)}>Done</button>
-		</Sheet>
-	{/if}
 
 	{#if sheet}
 		<EntrySheet type={sheet.type} entry={sheet.entry} childId={c.id} onclose={() => (sheet = null)} />
@@ -393,43 +415,66 @@
 		min-width: 0;
 		position: relative;
 	}
-	/* the handle to move a panel with the pointer */
-	.grip {
+	/* edit mode of the panels: a cover on each panel takes the pointer, so the content cannot be pressed */
+	.panel.editing {
+		border-radius: 28px;
+		outline: 2px dashed var(--accent);
+		outline-offset: -2px;
+		margin-bottom: 14px;
+	}
+	.panel.editing .content {
+		opacity: 0.75;
+	}
+	.mover {
 		position: absolute;
-		top: 4px;
-		right: 4px;
+		inset: 0;
 		z-index: 1;
-		width: 44px;
-		height: 44px;
-		display: grid;
-		place-items: center;
-		color: var(--ink-soft, var(--ink));
-		opacity: 0.55;
+		border-radius: 28px;
 		cursor: grab;
 		touch-action: none;
 		user-select: none;
 	}
-	.grip:hover {
-		opacity: 1;
-	}
-	/* the chat has no heading: keep its first text clear of the handle */
-	.home.wide .chatpanel :global(.card > :first-child) {
-		padding-right: 32px;
+	.hide {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		z-index: 2;
+		min-height: 44px;
+		padding: 4px 14px;
 	}
 	.panel.dragged {
-		opacity: 0.4;
+		z-index: 6;
+		opacity: 0.9;
+		box-shadow: var(--shadow);
 	}
-	.panel.over > :global(.card:first-of-type) {
-		outline: 3px dashed var(--accent);
-		outline-offset: 2px;
+	.panel.dragged .mover {
+		cursor: grabbing;
 	}
-	.order li {
+	.panel.over {
+		outline-style: solid;
+		outline-width: 4px;
+	}
+	.panelbar {
+		position: sticky;
+		top: 8px;
+		z-index: 5;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 6px 12px;
+		padding: 8px 10px 8px 16px;
+		border: 2px solid var(--accent);
 	}
-	.order .check {
-		flex: 1;
+	.panelbar p {
+		margin: 0;
+		flex: 1 1 260px;
+	}
+	.panelbar .row {
+		flex-wrap: wrap;
+		margin-left: auto;
+	}
+	.panelbar button {
+		min-height: 44px;
 	}
 	.more {
 		display: block;
@@ -440,17 +485,6 @@
 	.chatpanel :global(.msgs) {
 		max-height: 46vh;
 		overflow-y: auto;
-	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 48px;
-		font-weight: 700;
-	}
-	.check input {
-		width: 22px;
-		height: 22px;
 	}
 	.next {
 		display: flex;

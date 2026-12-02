@@ -66,7 +66,8 @@ and the person did not select "Phone layout" in **Settings > Appearance**. The s
   (forms) keep the phone width.
 - The Home panels are components that the assistant screen also uses: `Chat`, `Insights`, `DayNightPlan`,
   and `Pattern`. The panel selection is in `localStorage` (`fb.panels`), and the
-  order of the panels also (`fb.panelOrder`).
+  order of the panels also (`fb.panelOrder`). The panels button in the header sets `layout.panelEdit`; Home
+  reads it and shows the edit mode (a cover on each panel takes the pointer, and the content is `inert`).
 - The tests are in `e2e/tests/16-tablet-mode.spec.ts`, at 1180 × 820, 1440 × 900 and 820 × 1180.
 
 ## Plug-ins

@@ -27,37 +27,53 @@ test.describe('tablet in landscape', () => {
 		await shot(page, 'tablet-1-home', false, 'm20');
 	});
 
-	test('the person hides a panel, and the selection stays on this device', async ({ page, family }) => {
+	test('the person hides a panel in the edit mode, and the selection stays on this device', async ({ page, family }) => {
 		await page.goto('/');
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
-		await page.getByRole('button', { name: 'Panels on Home' }).click();
-		await page.getByRole('dialog').getByRole('checkbox', { name: 'Assistant' }).uncheck();
-		await shot(page, 'tablet-2-panels', false, 'm20');
-		await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+		const edit = page.getByRole('button', { name: 'Change the panels on Home' });
+		await edit.click();
+		const bar = page.getByRole('toolbar', { name: 'Change the panels' });
+		await page.getByRole('button', { name: 'Hide Assistant' }).click();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
+		await shot(page, 'tablet-2-panels', false, 'm20');
+		await bar.getByRole('button', { name: 'Done' }).click();
+		await expect(bar).toHaveCount(0);
 		await page.reload();
 		await expect(page.getByRole('region', { name: 'Day and night plan' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
+		// the edit bar shows the hidden panel again
+		await edit.click();
+		await bar.getByRole('button', { name: 'Assistant' }).click();
+		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
 	});
 
-	test('the person changes the order of the panels, and the order stays on this device', async ({ page, family }) => {
+	test('the person moves the panels in the edit mode, and the order stays on this device', async ({ page, family }) => {
 		await page.goto('/');
-		const order = () => page.locator('[data-panel]').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel')));
+		// the Today panel shows when the status of the child is there, so wait for all four
+		const order = async () => {
+			await expect(page.locator('[data-panel]')).toHaveCount(4);
+			return page.locator('[data-panel]').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel')));
+		};
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
 		expect(await order()).toEqual(['today', 'plan', 'insights', 'chat']);
-		// with the buttons of the panels sheet (also the keyboard way)
-		await page.getByRole('button', { name: 'Panels on Home' }).click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Move Assistant up' }).click();
-		await shot(page, 'tablet-3-order', false, 'm20');
-		await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
-		expect(await order()).toEqual(['today', 'plan', 'chat', 'insights']);
-		// with the handle of a panel
-		await page.locator('[data-panel="chat"] .grip').dragTo(page.locator('[data-panel="today"]'));
+		// no panel moves out of the edit mode
+		await page.locator('[data-panel="chat"]').dragTo(page.locator('[data-panel="today"]'), { sourcePosition: { x: 40, y: 20 }, targetPosition: { x: 40, y: 20 } });
+		expect(await order()).toEqual(['today', 'plan', 'insights', 'chat']);
+		await page.getByRole('button', { name: 'Change the panels on Home' }).click();
+		// the content of a panel is locked in the edit mode
+				expect(await page.locator('[data-panel="chat"] .content').evaluate((e) => (e as HTMLElement).inert)).toBe(true);
+		// with a drag
+		await page.locator('[data-panel="chat"] .mover').dragTo(page.locator('[data-panel="today"] .mover'), { sourcePosition: { x: 40, y: 20 }, targetPosition: { x: 40, y: 20 } });
 		expect(await order()).toEqual(['chat', 'today', 'plan', 'insights']);
+		await shot(page, 'tablet-3-edit', false, 'm20');
+		// with the keyboard
+		await page.getByRole('group', { name: /^Assistant\. Move/ }).press('ArrowDown');
+		expect(await order()).toEqual(['today', 'chat', 'plan', 'insights']);
+		await page.getByRole('toolbar', { name: 'Change the panels' }).getByRole('button', { name: 'Done' }).click();
 		await page.reload();
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
-		expect(await order()).toEqual(['chat', 'today', 'plan', 'insights']);
-		await shot(page, 'tablet-3-moved', false, 'm20');
+		expect(await order()).toEqual(['today', 'chat', 'plan', 'insights']);
+		await page.locator('[data-panel="chat"] input').fill('ok'); // out of the edit mode, the content works
 	});
 
 	test('History shows the week and one day side by side', async ({ page, family }) => {
@@ -106,7 +122,7 @@ test.describe('tablet in landscape', () => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Panels on Home' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Change the panels on Home' })).toHaveCount(0);
 	});
 });
 
