@@ -96,9 +96,15 @@ test.describe('tablet in landscape', () => {
 	test('Reports, Assistant and Settings use the width', async ({ page, family }) => {
 		await page.goto('/reports');
 		const charts = page.locator('.charts > section');
-		await expect(charts.nth(1)).toBeVisible();
+		await expect(charts.nth(0)).toContainText('Sleep (hours)'); // the charts, not the cards that show while the page loads
 		expect((await charts.nth(0).boundingBox())!.y).toBe((await charts.nth(1).boundingBox())!.y); // two columns
 		await shot(page, 'tablet-5-reports', false, 'm20');
+		// A made report is long: it has the full width, and it is not next to the short Week and Month controls.
+		await page.getByRole('button', { name: 'Make the report' }).click();
+		await expect(page.getByRole('button', { name: 'Make a new report' })).toBeVisible({ timeout: 180_000 });
+		const [rep, per] = [(await page.locator('.top > .support').boundingBox())!, (await page.locator('.top > .period').boundingBox())!];
+		expect(rep.height < 3 * per.height || rep.y + rep.height <= per.y, 'no long report next to the controls').toBe(true);
+		await shot(page, 'tablet-5-reports-made', false, 'm20');
 
 		await page.goto('/assistant');
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
