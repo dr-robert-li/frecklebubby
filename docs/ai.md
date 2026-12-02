@@ -62,12 +62,16 @@ calculates the plan. The AI model does not make the times.
 - **Number of naps.** The page shows your child's number next to the typical number for the age. The plan takes
   no step toward it: no source recommends a number of naps.
 - **Feeds for a young baby.** When the logs of a baby younger than 3 months show fewer than 8 feeds in 24 hours,
-  the plan adds 1 feed in the longest time between two feeds. In the first 4 weeks it also adds a feed when more
+  the plan adds 1 feed: before the sleep that ends the longest awake time. In the first 4 weeks it also adds a feed when more
   than about 4 hours pass at night.
-- **A baby younger than 12 weeks** has no fixed day and night yet. The plan takes the baby's usual number of
-  sleeps in a day and puts them at the times of the day at which the baby sleeps most often. When the logs show too
-  little sleep, the plan adds one new sleep block in the longest time with no sleep. A young baby whose logs show a
-  night of 8 hours or more gets naps and a night block.
+- **A baby younger than 12 weeks** has no fixed day and night yet. The plan is one typical day as a chain of
+  cycles from the baby's usual morning wake: wake, feed, awake time, sleep, and again, for 24 hours. Each length
+  is the baby's own middle value for that part of the day (the 24 hours are in 4 parts of 6 hours). The feeds go
+  where the logs show them: after a wake, before a sleep, or at the baby's usual time between two feeds. When the
+  day of the plan has too little sleep, one sleep (or two, for a large step) starts 15 minutes earlier. A young
+  baby whose logs show a night of 8 hours or more, with one sleep of 5 hours or more in it, gets naps and a night
+  block.
+- **A grid of 15 minutes.** All times of the plan are on the quarter hour. No feed is in a nap.
 - **A fit check.** The calculator knows two patterns: naps with a night, and (a young baby) sleeps round the
   clock. When the logs do not fit (for example the app finds no night sleep, or the number of naps is different
   each day), the page says so. The plan is then a rough guide, and it takes no steps. For a baby younger than

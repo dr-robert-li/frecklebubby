@@ -687,7 +687,7 @@ class RegimeOut(BaseModel):
     """The day and night plan: one typical 24 hours, calculated from the child's last 14 days and the age."""
     age_band: str
     mode: Literal["clock", "rhythm"] = Field(description="rhythm = a young baby with no fixed day and night yet: "
-                                             "the sleep blocks are the hours in which the baby usually sleeps")
+                                             "one typical day as a chain of cycles (wake, feed, awake time, sleep)")
     basis: Literal["own", "mixed", "age"]
     confidence: Literal["normal", "low"] = Field(description="low = the logs do not fit a pattern that the calculator "
                                                  "knows: a rough guide, and no steps")

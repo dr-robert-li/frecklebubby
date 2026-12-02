@@ -9,8 +9,12 @@ calculates it; the AI model does not make the times.
    hours; too few feeds for a young baby), the plan moves ONE small step toward the range and says what it changed.
    The next plan starts from the new logs, so the changes are gradual and follow what the family really does.
 
-A baby younger than 12 weeks with no long night gets blocks from the hours in which the baby usually sleeps, not a
-wake/nap/bedtime structure: the day and night rhythm forms at about 8 to 15 weeks.
+A baby younger than 12 weeks with no long night gets a chain of cycles from the usual morning wake: wake, feed, awake
+time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that part of the day. (Blocks at
+the clock times at which the baby slept most often gave a day that no parent can follow: the times of a young baby
+move from day to day, so real sleeps disappeared and the plan showed hours awake at night.)
+
+All times of the plan are on a grid of 15 minutes. A more exact time is not real for a child.
 """
 
 import json
@@ -156,12 +160,18 @@ def _nights(eps, nts, feeds: list[int], now_min: int) -> list[dict]:
     return out
 
 
+GRID = 15  # minutes: all times of the plan
 STEP_MIN, STEP_MAX = 15, 60  # minutes of sleep that one plan adds: a quarter of the gap, inside these limits
-BED_STEP = 20  # the most that one plan moves bedtime
+BED_STEP = 15  # the most that one plan moves bedtime
 NAP_STEP = 15  # the most that one plan makes a nap longer
-NEW_SLEEP = (45, 90)  # length of a sleep block that one plan adds for a young baby
 NAP_DOUBT_MONTHS = 6
-LONG_AWAKE = 150  # a young baby: a gap between sleep blocks from which the plan can add a block
+PART = 6 * 60  # a young baby: the 24 hours from the morning wake, in parts of 6 hours (the evening is not the morning)
+MIN_AWAKE = 60  # a young baby: one plan does not make an awake time shorter than this
+NEAR = 30  # minutes: a feed this near to a wake (or to the start of a sleep) belongs to it
+
+
+def q(minutes: float) -> int:
+    return round(minutes / GRID) * GRID
 
 
 def regime(s: Session, child: Child, tz, now: datetime | None = None) -> dict:
@@ -204,14 +214,19 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     num = lambda x: f"{x:.1f}".rstrip("0").rstrip(".")  # noqa: E731
 
     spans = [r["end"] - r["start"] for r in recs]
-    rhythm = age_days < RHYTHM_DAYS and (len(spans) < MIN_ROWS or median(spans) < 8 * 60)
+    # A long night for a young baby: a night of 8 hours or more with one sleep of 5 hours or more in it. (A night of
+    # short sleeps with a feed between each two is the rhythm of a young baby, not a night block.)
+    rhythm = age_days < RHYTHM_DAYS and (len(spans) < MIN_ROWS or median(spans) < 8 * 60
+                                         or median(r["longest"] for r in recs) < 5 * 60)
     if rhythm:
-        blocks, own_days, begin, own_total = _young(age, eps, night0, night1, facts)
-        notes.append({"text": f"{name} is a young baby with no fixed day and night yet. The plan shows {name}'s usual "
-                              f"number of sleeps, at the times of the day at which {name} sleeps most often."
+        blocks, own_days, begin, own_total, chain_feeds = _young(age, eps, feeds, night0, night1, facts, months)
+        notes.append({"text": f"{name} is a young baby with no fixed day and night yet. The plan is one typical day from "
+                              f"{name}'s usual morning wake: wake, feed, awake time, sleep, and again. Each length is "
+                              f"{name}'s usual value for that part of the day. Follow {name}'s signs first: the times "
+                              "are a guide."
                       if own_days >= MIN_ROWS and blocks and blocks[0]["basis"] == "own" else
-                      f"{name} is a young baby with no fixed day and night yet. Too few days are logged, so the sleep "
-                      "blocks are typical for the age.", "cites": ["wong22"]})
+                      f"{name} is a young baby with no fixed day and night yet. Too few days are logged, so the lengths "
+                      "of the awake times and the sleeps are typical for the age.", "cites": ["wong22"]})
     else:
         blocks, own_days, begin, own_total = _older(name, age, days, recs, months, night0, night1, facts, notes)
     basis = "own" if own_days >= MIN_OWN else "mixed" if own_days else "age"
@@ -231,8 +246,11 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
 
     # --- feeds: the usual times of the day and of the night, in the same timeline ---------------------------------------
     feed_rows, feed_count = _feeds(age, feeds, begin, months)
+    if rhythm:  # the feeds of the chain: each one belongs to a wake or to a sleep
+        feed_rows = chain_feeds
+    # A young baby: the night of the plan is from the night time of the profile to the morning wake of the chain.
     in_night = lambda m: any(b["kind"] == "night" and b["start"] <= m < b["end"] for b in blocks) if not rhythm else (  # noqa: E731
-        (m % DAY >= night0 or m % DAY < night1) if night0 > night1 else night0 <= m % DAY < night1)
+        (m - begin) % DAY >= (night0 - begin) % DAY)
     night_feeds = blend([len(r["feeds"]) for r in recs], (age.pub.get("night_feeds") or {}).get("p50")) if not rhythm else \
         blend([sum(1 for f in feeds if d * DAY + night0 <= f < (d + 1) * DAY + night1) for d in range(-DAYS, -1)
                if any(d * DAY <= f < (d + 2) * DAY for f in feeds)], None)
@@ -260,8 +278,17 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     words = f"{b['rec_low']} to {b['rec_high']} hours"
     if doubts:
         feed_count = feed_count and {**feed_count, "basis": "age"}
+    if rhythm and own_total is not None and basis != "age":
+        # The chain is one typical day. Its sleep can be more than the middle day of the logs: on some days an awake
+        # time is much longer, or a sleep is not logged. The steps start from the day that the plan shows.
+        logs, own_total = own_total, sum(x["end"] - x["start"] for x in blocks)
+        if own_total - logs > 60:
+            notes.append({"text": f"The typical day of this plan has about {hours(own_total)} of sleep. {name}'s logs show "
+                                  f"about {hours(logs)} on a middle day. On some days the awake times are longer, or "
+                                  "a sleep is not logged.", "cites": []})
     if own_total is not None and basis != "age":
-        says = f"{name}'s logs show about {hours(own_total)} of sleep in 24 hours."
+        says = (f"The typical day of this plan has about {hours(own_total)} of sleep." if rhythm else
+                f"{name}'s logs show about {hours(own_total)} of sleep in 24 hours.")
         if (doubts or not steps) and own_total <= b["ok_high"] * 60:
             pass  # a rough guide: no steps. The check for very long sleep below is not a step, so it stays.
         elif own_total < b["rec_low"] * 60:
@@ -317,11 +344,13 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     feeds_age = age.pub.get("feeds_24h")
     if steps and feeds_age and feed_rows and feed_count and feed_count["basis"] != "age":
         new = []
-        if feed_count["value"] < feeds_age["low"]:  # one more feed, in the longest time between two feeds
-            new.append(_gap(feed_rows))
+        if feed_count["value"] < feeds_age["low"] and (extra := _extra_feed(blocks, feed_rows) if rhythm else _gap(feed_rows)):
+            new.append(extra)  # one more feed: before a sleep (a young baby), or in the longest time between two feeds
             nudges.append({"text": f"{name}'s logs show about {num(round(feed_count['value']))} feeds in 24 hours. Young "
                                    f"babies usually feed {feeds_age['low']} to {feeds_age['high']} times in 24 hours. "
-                                   "This plan adds 1 feed, in the longest time between two feeds. Feed sooner when "
+                                   "This plan adds 1 feed, "
+                                   + ("before a sleep" if rhythm else "in the longest time between two feeds")
+                                   + ". Feed sooner when "
                                    f"{name} shows signs of hunger.", "cites": [feeds_age["cite"]]})
         if age_days < 28:  # the first weeks: no more than about 4 hours at night without a feed
             late = [g for g in _gaps(feed_rows + new) if g[1] - g[0] > 250 and in_night((g[0] + g[1]) / 2)]
@@ -340,21 +369,28 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
         night_block["change"] = (f"Sleep training (bedtime fading): bedtime tonight. {name} usually falls asleep at "
                                  f"about {clock(night_block['usual'])}.")
 
-    # A feed that the app placed (typical for the age, or new in this plan) does not go into a sleep block: it moves
-    # to the end of the block. The child's own usual feed times stay as they are.
+    # No feed is in a sleep of the day: a parent cannot do that. A feed that the app placed (typical for the age, or
+    # new in this plan) moves to the end of the block. The child's own usual feed time moves to the nearer end of a
+    # nap, and stays as it is in the night block.
     for f in feed_rows:
-        if f["basis"] != "own" or f["change"] or rhythm:
-            for b in blocks:
-                at = (f["at"] - b["start"]) % DAY + b["start"]
-                if b["start"] <= at < b["end"] and (rhythm or b["kind"] != "night"):
-                    f["at"] = b["end"] + 5
-    feed_rows = [f for i, f in enumerate(feed_rows) if all(abs(f["at"] - g["at"]) > 20 for g in feed_rows[:i])]
+        f["at"] = q(f["at"])
+        for b in blocks:
+            at = (f["at"] - b["start"]) % DAY + b["start"]
+            if not b["start"] < at < b["end"]:
+                continue
+            if f["basis"] != "own" or f["change"] or rhythm:
+                if rhythm or b["kind"] != "night":
+                    f["at"] = b["end"]
+            elif b["kind"] != "night":  # the child's own feed time in a nap: to the nearer end of the nap
+                f["at"] = b["start"] - GRID if at - b["start"] < b["end"] - at else b["end"]
+    # two feeds at one time, or 15 minutes apart, are one feed
+    feed_rows = [f for i, f in enumerate(feed_rows) if all(GRID < (f["at"] - g["at"]) % DAY < DAY - GRID for g in feed_rows[:i])]
 
     # --- the timeline: from the morning, sleep blocks and feeds in the order of the clock ------------------------------
     for f in feed_rows:
         f["part"] = "night" if in_night(f["at"]) else "day"
     rows = sorted([_block_row(b, name) for b in blocks] + [_feed_row(f) for f in feed_rows],
-                  key=lambda r: ((r.pop("at") - begin) % DAY, r["kind"] == "feed"))
+                  key=lambda r: ((r.pop("at") - begin) % DAY, r["kind"] != "feed"))  # at one time: the feed, then the sleep
     return _finish(age, months, caveats + notes, {
         "mode": "rhythm" if rhythm else "clock", "basis": basis, "own_days": own_days, "own_nights": len(recs),
         "naps": sum(1 for b in blocks if b["kind"] != "night"), "schedule": rows, "facts": facts, "nudges": nudges,
@@ -383,6 +419,12 @@ def _doubts(rhythm: bool, blocks: list[dict], days: list[dict], eps, own_days: i
     night = blocks[-1]["end"] - blocks[-1]["start"]
     if own_days and not 6 * 60 <= night <= 15 * 60:
         out.append(f"the night sleep in the logs is about {hours(night)} long.")
+    # A baby: an awake time of two times the upper limit for the age is not a real day. Sleeps are missing in the
+    # logs. (From 1 year, some families log the night only, and the plan is still of use for bedtime.)
+    awake = max(b["start"] - a for a, b in zip([blocks[-1]["end"] - DAY] + [b["end"] for b in blocks], blocks, strict=False))
+    if own_days and months < 12 and awake > 2 * wake_range(months)[1]:
+        out.append(f"they show about {hours(awake)} awake with no sleep, which is very long for this age. "
+                   "Possibly not all sleeps are logged.")
     return out
 
 
@@ -407,7 +449,7 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
         if at + length["value"] > bed["value"] - 30:  # no room before bedtime
             break
         own_starts = [d["starts"][i] - d["day"] * DAY for d in kdays]
-        b = {"start": at, "end": at + length["value"], "kind": "nap", "label": f"Nap {i + 1}" if k > 1 else "Nap",
+        b = {"start": at, "end": at + length["value"], "kind": "nap", "label": f"Nap time {i + 1}" if k > 1 else "Nap time",
              "basis": ww["basis"]}
         if len(own_starts) >= MIN_OWN:
             b["low"], b["high"] = pct(own_starts, 0.1), pct(own_starts, 0.9)
@@ -418,6 +460,9 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
     if "low" in bed:
         night["low"], night["high"] = bed["low"], bed["high"]
     blocks.append(night)
+    for b in blocks:  # the grid; a nap keeps 30 minutes or more
+        b["start"] = q(b["start"])
+        b["end"] = max(q(b["end"]), b["start"] + 2 * GRID)
 
     wakes_age = age.pub.get("night_wakes")
     if wakes_age:
@@ -452,16 +497,22 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
     return blocks, len(days), wake["value"] - 30, own_total
 
 
-def _young(age: Age, eps, night0: int, night1: int, facts) -> tuple[list[dict], int, float, float | None]:
-    """A young baby: sleep blocks from the half hours in which the baby was asleep on half of the logged days or more.
-    With too few days: blocks that are typical for the age."""
+def _young(age: Age, eps, feeds: list[int], night0: int, night1: int, facts,
+           months: float) -> tuple[list[dict], int, float, float | None, list[dict]]:
+    """A young baby: one typical 24 hours as a chain of cycles from the usual morning wake. A cycle is an awake time and
+    then a sleep. The lengths are the baby's own middle values for that part of the day (with too few days: for the
+    day and for the night, mixed with the values for the age). The chain cannot have an awake time that the baby does
+    not have, and each feed belongs to a wake or to a sleep."""
     fact = lambda *args, **kw: _fact(facts, age, *args, **kw)  # noqa: E731
     at_night = lambda m: (m % DAY >= night0 or m % DAY < night1) if night0 > night1 else night0 <= m % DAY < night1  # noqa: E731
     eps = [e for e in eps if e[1] > -DAYS * DAY and e[0] < 0]
     logged = sorted({e[0] // DAY for e in eps if -DAYS <= e[0] // DAY < 0})
-    gaps = [b[0] - a[1] for a, b in zip(eps, eps[1:], strict=False) if 10 <= b[0] - a[1] <= 240]  # longer: not logged
+    gaps = [(a[1], b[0] - a[1]) for a, b in zip(eps, eps[1:], strict=False) if 10 <= b[0] - a[1] <= 240]  # longer: not logged
     # With no norms file: the wake-window table, and plain lengths for a young baby.
-    awake = blend(gaps, age.liu("ww", "1") or sum(wake_range(age.months)) / 2)
+    typical = age.liu("ww", "1") or sum(wake_range(age.months)) / 2
+    awake = blend([g for _, g in gaps], typical)
+    night_awake = blend([g for t, g in gaps if at_night(t)], min(typical, 45))
+    day_awake = blend([g for t, g in gaps if not at_night(t)], typical)
     day_len = blend([e[1] - e[0] for e in eps if not at_night(e[0])], age.liu("nap_minutes", "1") or 60)
     night_len = blend([e[1] - e[0] for e in eps if at_night(e[0])], age.liu("longest_night") or 180)
     fact("awake", "Awake time between sleeps", awake, "ww", dur, sub="1")
@@ -471,66 +522,94 @@ def _young(age: Age, eps, night0: int, night1: int, facts) -> tuple[list[dict], 
                    for d in logged], None)
     fact("total", "Sleep logged in 24 hours", total, "total", hours, flag=False)
 
-    blocks: list[dict] = []
-    if len(logged) >= MIN_ROWS:
-        # The baby's usual number of sleeps in a day, at the times of the day at which the baby sleeps most often.
-        # A young baby does not sleep at the same hours each day, so a fixed share of the days finds too few blocks.
-        cover = [[(e, d * DAY + k * 30 + 15) for d in logged for e in eps
-                  if min(e[1], d * DAY + (k + 1) * 30) - max(e[0], d * DAY + k * 30) >= 15] for k in range(48)]
-        share = [len(c) / len(logged) for c in cover]
-        smooth = [(share[k - 1] + 2 * share[k] + share[(k + 1) % 48]) / 4 for k in range(48)]
-        # The usual number of sleeps is counted for the day and for the night separately. The sleeps of the day are
-        # often at different hours from day to day; with one count for the 24 hours, the night would take all blocks.
-        for night in (False, True):
-            want = round(median(sum(1 for e in eps if e[0] // DAY == d and at_night(e[0]) == night) for d in logged))
-            got = 0
-            for k in sorted((k for k in range(48) if at_night(k * 30 + 15) == night), key=lambda k: -smooth[k]):
-                if got >= want or not cover[k]:
-                    continue
-                first, last = (median(e[i] - c for e, c in cover[k]) for i in (0, 1))  # start and end, from the half hour
-                start = (k * 30 + 15 + first - night1) % DAY + night1  # from the morning: after midnight comes last
-                end = start + max(last - first, 20)
-                # 30 minutes awake or more between two blocks, also over midnight
-                if not any(start - 30 < b["end"] + s and b["start"] + s < end + 30 for b in blocks for s in (-DAY, 0, DAY)):
-                    blocks.append({"start": start, "end": end, "basis": "own"})
-                    got += 1
-    if not blocks:  # typical for the age (or the baby's own lengths, no usual hours)
-        t, end = night1, night1 + DAY
-        while t + awake["value"] + 30 < end:
-            start = t + awake["value"]
-            length = (night_len if at_night(start) else day_len)["value"]
-            blocks.append({"start": start, "end": min(start + length, end), "basis": "age" if not logged else "mixed"})
-            t = blocks[-1]["end"]
-    blocks.sort(key=lambda b: b["start"])
-    for i, b in enumerate(blocks, 1):
-        b.update(kind="night" if at_night(b["start"]) else "nap", label=f"Sleep {i}")
-    return blocks, len(logged), night1, total and total["value"]
+    # The usual morning wake: the end of the last sleep that started before the morning time of the profile.
+    mornings = []
+    for d in logged + [0]:
+        last = [e[1] for e in eps if e[0] < d * DAY + night1 and d * DAY + 4 * 60 <= e[1] <= d * DAY + night1 + 180]
+        if last:
+            mornings.append(last[-1] - d * DAY)
+    wake = q(blend(mornings, night1)["value"])
+    part = lambda m: int((m - wake) % DAY // PART)  # noqa: E731
+
+    def usual(samples: list[tuple[float, float]], m: float, day: dict, night: dict) -> float:
+        own = [v for t, v in samples if part(t) == part(m)]
+        if len(logged) >= MIN_OWN and len(own) >= MIN_OWN:
+            return median(own)
+        return (night if at_night(m) else day)["value"]
+
+    lengths = [(e[0], e[1] - e[0]) for e in eps]
+    cycles: list[tuple[float, float]] = []
+    t = float(wake)
+    while len(cycles) < 24:
+        a = max(usual(gaps, t, day_awake, night_awake), 20)
+        sl = max(usual(lengths, t + a, day_len, night_len), 20)
+        if cycles and wake + DAY - t < (a + sl) / 2:  # the rest of the 24 hours is nearer to no cycle than to one more
+            break
+        cycles.append((a, sl))
+        t += a + sl
+    # The chain must end at the next morning wake: all lengths get a little longer or shorter (some percent).
+    scale = DAY / (t - wake)
+    basis = "own" if len(logged) >= MIN_ROWS else "mixed" if logged else "age"
+    blocks, t = [], float(wake)
+    for a, sl in cycles:
+        start, t = q(t + a * scale), t + (a + sl) * scale
+        blocks.append({"start": start, "end": max(q(t), start + GRID), "basis": basis})
+    blocks[-1]["end"] = wake + DAY
+    for b in blocks:  # the night of the plan: from the night time of the profile to the morning wake
+        b["kind"] = "night" if (b["start"] - wake) % DAY >= (night0 - wake) % DAY else "nap"
+    for kind, word in (("nap", "Nap time"), ("night", "Night sleep")):  # the names tell the day from the night
+        same = [b for b in blocks if b["kind"] == kind]
+        for i, b in enumerate(same, 1):
+            b["label"] = f"{word} {i}" if len(same) > 1 else word
+    return blocks, len(logged), wake - 1, total and total["value"], _chain_feeds(age, eps, feeds, blocks, wake, months)
+
+
+def _chain_feeds(age: Age, eps, feeds: list[int], blocks: list[dict], wake: int, months: float) -> list[dict]:
+    """The feeds of the chain, in the way that the baby's logs show: after a wake, or before a sleep, or (no clear
+    connection to the sleeps) at the baby's usual time between two feeds. No logs: a feed after each wake."""
+    row = lambda at, basis="own": {"at": at, "basis": basis, "change": None}  # noqa: E731
+    feeds = [f for f in feeds if -DAYS * DAY <= f < 0]
+    wakes = [wake] + [b["end"] for b in blocks[:-1]]
+    if not feeds:
+        return [row(w, "age") for w in wakes] if months < 12 else []
+    after = [min(x) for e in eps if (x := [max(f - e[1], 0) for f in feeds if -10 <= f - e[1] <= NEAR])]
+    before = [min(x) for e in eps if (x := [e[0] - f for f in feeds if 0 < e[0] - f <= NEAR])]
+    if eps and len(after) >= len(eps) / 2:
+        return [row(w + q(median(after))) for w in wakes]
+    if eps and len(before) >= len(eps) / 2:
+        return [row(b["start"] - max(q(median(before)), GRID)) for b in blocks]
+    every = median([b - a for a, b in zip(feeds, feeds[1:], strict=False) if b - a <= 360] or [180])
+    return [row(wake + i * every) for i in range(int(DAY // every))]  # a feed in a sleep moves to the wake after it
+
+
+def _extra_feed(blocks: list[dict], rows: list[dict]) -> dict | None:
+    """A young baby: one more feed before the sleep that ends the longest awake time, if no feed is near it."""
+    for gap, b in sorted(((b["start"] - a, b) for a, b in zip([blocks[-1]["end"] - DAY] + [x["end"] for x in blocks], blocks,
+                                                               strict=False)), key=lambda x: -x[0]):
+        at = b["start"] - GRID
+        if gap >= 90 and all(2 * GRID < (at - r["at"]) % DAY < DAY - 2 * GRID for r in rows):
+            return {**_new_feed(at), "change": "New in this plan: a feed before this sleep. Feed sooner when your baby "
+                                               "shows signs of hunger."}
+    return None
 
 
 def _more_sleep(blocks: list[dict], step: int, rhythm: bool, age: Age, name: str, begin: float,
                 hold_bedtime: bool = False) -> int:
     """Add about `step` minutes of sleep to the plan, in the way that fits the age. Returns the minutes added."""
     if rhythm:
-        # A young baby: one new sleep block in the longest time awake between two blocks.
-        if not blocks:
-            return 0
-        pairs = [(a, b) for a, b in zip(blocks, blocks[1:] + [{**blocks[0], "start": blocks[0]["start"] + DAY}], strict=True)]
-        a, b = max(pairs, key=lambda p: p[1]["start"] - p[0]["end"], default=(None, None))
-        gap = b["start"] - a["end"] if a else 0
-        if gap < LONG_AWAKE:
-            return 0
-        length = min(max(step, NEW_SLEEP[0]), NEW_SLEEP[1], gap - 90)
-        start = a["end"] + (gap - length) / 2
-        typical = age.liu("ww", "1")
-        if typical and typical < (gap - length) / 2:  # not later than the usual awake time for the age after a sleep
-            start = a["end"] + max(typical, 60)
-        start = (start - begin) % DAY + begin
-        blocks.append({"start": start, "end": start + length, "kind": "nap", "label": "", "basis": "own",
-                       "change": f"New in this plan. The logs show about {dur(gap)} with no sleep here. Offer a sleep."})
-        blocks.sort(key=lambda x: x["start"])
-        for i, x in enumerate(blocks, 1):
-            x["label"] = f"Sleep {i}"
-        return round(length)
+        # A young baby: the sleep after the longest awake time starts a little earlier (the two longest, for a
+        # large step). A new sleep block at a fixed clock time is not a thing that a parent can do.
+        gaps = sorted(((b["start"] - a, b) for a, b in zip([blocks[-1]["end"] - DAY] + [x["end"] for x in blocks], blocks,
+                                                            strict=False)), key=lambda x: -x[0])
+        added = 0
+        for gap, b in gaps[:2]:
+            if added >= step or gap - GRID < MIN_AWAKE:
+                break
+            b["change"] = (f"Starts {GRID} minutes earlier than {name}'s usual {clock(b['start'])}. Offer the sleep at "
+                           "the first signs that your baby is tired.")
+            b["start"] -= GRID
+            added += GRID
+        return added
     night, naps = blocks[-1], blocks[:-1]
     earlier = 0 if hold_bedtime else min(BED_STEP, step)  # sleep training runs: bedtime is not for the plan
     if naps and night["start"] - earlier < naps[-1]["end"] + 60:
@@ -542,12 +621,13 @@ def _more_sleep(blocks: list[dict], step: int, rhythm: bool, age: Age, name: str
         night["start"] -= earlier
     rest = step - earlier
     for b in naps:
-        more = min(NAP_STEP, round(rest / len(naps) / 5) * 5)
+        more = NAP_STEP
         nxt = min(x["start"] for x in blocks if x["start"] > b["start"])
-        if more >= 10 and b["end"] + more <= nxt - 60:
+        if rest >= more and b["end"] + more <= nxt - 60:
             b["change"] = f"{more} minutes longer than {name}'s usual {dur(b['end'] - b['start'])}. Do not wake {name}."
             b["end"] += more
             added += more
+            rest -= more
     return added
 
 
@@ -595,6 +675,8 @@ def _gap(rows: list[dict]) -> dict:
 
 
 def _block_row(b: dict, name: str) -> dict:
+    if "low" in b:
+        b["low"], b["high"] = q(b["low"]), q(b["high"])
     usual = "low" in b and clock(b["low"]) != clock(b["high"])
     return {"at": b["start"], "time": clock(b["start"]), "end": clock(b["end"]), "kind": b["kind"], "label": b["label"],
             "part": "night" if b["kind"] == "night" else "day", "basis": b["basis"],

@@ -51,7 +51,8 @@ def plan_text(r: dict) -> str:
              "age": "typical values for the age (no logs)"}[r["basis"]]
     lines = [f"Plan for one typical 24 hours (age: {r['age_band']}; start point: {basis}):"]
     if r["mode"] == "rhythm":
-        lines.append("A young baby with no fixed day and night: the sleep blocks are the hours of usual sleep.")
+        lines.append("A young baby with no fixed day and night: one typical day as a chain from the usual morning wake (wake, feed, "
+                     "awake time, sleep, and again). The lengths are the baby's usual values. The times are a guide.")
     for x in r["schedule"]:
         change = f" [small change in this plan: {x['change']}]" if x["change"] else ""
         lines.append(f"- {x['time']}{'-' + x['end'] if x['end'] else ''} {x['label']}{change}")
