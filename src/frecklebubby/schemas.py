@@ -657,6 +657,8 @@ class RegimeRow(BaseModel):
     earliest: str | None = Field(None, description="The child's own usual range for the start (8 in 10 days), from")
     latest: str | None = Field(None, description="The child's own usual range for the start, to")
     change: str | None = Field(None, description="A small step toward best practice: what this plan changed in this row")
+    optional: bool = Field(False, description="True: a nap for some days. The logs show a nap on some days only "
+                           "(a child of 2 years or more)")
     note: str | None = None
 
 

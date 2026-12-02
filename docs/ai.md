@@ -41,7 +41,9 @@ calculates the plan. The AI model does not make the times.
 - **From 5 complete days, the start point is only your child's times.** With 1 to 4 days the plan mixes them with
   typical times for the age, and it says so on each row. With no logs it shows typical times for the age.
 - **Small steps toward best practice.** The plan uses the three bands of the National Sleep Foundation for the
-  age: recommended, "may be appropriate" (the experts did not agree), and not recommended. The page says what
+  age: recommended, "may be appropriate" (the experts did not agree), and not recommended. One band is different:
+  at 4 to 11 months the recommended range is 12 to 16 hours (American Academy of Sleep Medicine, WHO). The ranges
+  are for 24 hours. From 3 years a nap is included if the child has one. The page says what
   changed and why ("Steps and checks in this plan"). The next plan starts from the new logs. So the plan follows
   what your family really does, and it does not make large changes.
 
@@ -53,14 +55,36 @@ calculates the plan. The AI model does not make the times.
   | More than recommended, inside "may be appropriate" | No change, one note |
   | More than "may be appropriate" | No change. Says to check the logs for a timer that was not stopped, then to speak to a doctor or nurse, with the warning signs |
 
-  Added sleep goes to bedtime first (20 minutes earlier at most in one plan), then to the naps.
+  Added sleep goes to bedtime first (15 minutes earlier at most in one plan), then to the naps.
 - **Sleep is never cut.** No study shows harm from long sleep in children under 5, and no source says to cut the
   sleep of a healthy child. Long sleep can be a sign of illness, so the page says to get the child checked.
-- **Naps from 2 years.** When a nap is longer than 2 hours or ends after 15:00, and the night sleep starts after
-  20:30 or is shorter than 10 hours, the plan ends the nap 15 minutes earlier (Thorpe 2015; Raising Children
-  Network).
+- **Naps from 2 years: the plan takes no side.** It does not tell you to stop a nap or to keep one. It never
+  makes a nap shorter, and it never adds the length of a nap to the night.
+- **A long or late nap from 2 years gets a note, not a step.** The app has its own trigger: a nap longer than
+  2 hours or one that ends after 15:00, with a night that starts after 20:30 or is shorter than 10 hours from
+  bedtime to wake time. These limits are not research findings and not advice, and the page does not show them.
+  The note says what the logs show, and that after about 2 years a nap can go with a later and shorter night
+  sleep. This comes from a review of studies with evidence of low quality (Thorpe 2015). An earlier or shorter nap
+  is one thing to try if the late night is a problem for your family.
+- **The end of napping is gradual, and a nap can come back.** From 2 years the plan counts the days with a nap
+  in the logs of the last 14 days (4 logged days or more are necessary). No state is stored: a nap comes back
+  when the logs show it again.
+
+  | Days with a nap | The plan |
+  |---|---|
+  | 8 in 10 or more (about 6 days a week) | The nap is in the plan |
+  | From 1 in 4 (about 2 days a week) to fewer than 8 in 10 | The nap is in the plan with the tag "some days", at the usual nap time of the days with a nap. One note: on a day with no nap, bedtime can be up to 30 minutes earlier (Lassonde 2016) |
+  | Fewer than 1 in 4 | No nap in the plan |
+
+  The sleep in 24 hours counts a nap for some days by its share of the days.
 - **Number of naps.** The page shows your child's number next to the typical number for the age. The plan takes
-  no step toward it: no source recommends a number of naps.
+  no step toward it: no source recommends a number of naps. With no logs and no sleep norms file, the plan shows
+  3 naps to 5 months, 2 naps from 6 to 11 months and 1 nap from 12 months.
+- **Nap length from 2 years with few logs.** The value for the age is the mean of the Zurich study (108, 102 and
+  90 minutes at 2, 3 and 4 years). It stays in the common range: about 1 to 2 hours from 2 to 4 years, and about
+  1 to 1.5 hours from 4 to 5 years.
+- **The night for the age from 2 years** is the time from bedtime to wake time (Blair 2012, Iglowstein 2003). It
+  is not measured sleep. The page says so when it shows this value. Your child's own logged sleep keeps its name.
 - **The number of feeds comes from your child's own logs.** The plan does not add a feed when the number is low.
   No source tells a parent to add one feed.
 - **At least 8 feeds in 24 hours** is a recommended floor for the first weeks only (NHS, AAP, CDC). It is not a
@@ -127,7 +151,9 @@ Where the numbers for the age come from (the app stores the numbers and a link, 
 | Total sleep by age, with the reference range | Galland et al. 2012, Sleep Medicine Reviews 16:213-222 |
 | Bedtime and wake time from 2 years, with limits | Blair et al. 2012, Sleep 35:353-360 |
 | Naps and night sleep from 2 years | Iglowstein et al. 2003, Pediatrics 111:302-307; Staton et al. 2020, Sleep Medicine Reviews 50:101247 |
-| Sleep in 24 hours: recommended, may be appropriate, not recommended (the steps use these) | National Sleep Foundation 2015 (Hirshkowitz et al.), Table 2 |
+| Sleep in 24 hours: recommended, may be appropriate, not recommended (the steps use these) | National Sleep Foundation 2015 (Hirshkowitz et al.), Table 2; at 4 to 11 months the recommended range of Paruthi et al. 2016, Journal of Clinical Sleep Medicine 12:785-786 |
+| A nap and the night sleep after about 2 years (a direction only) | Thorpe et al. 2015, Archives of Disease in Childhood 100:615-622 |
+| The night after a day with no nap | Lassonde et al. 2016, Neurobiology of Sleep and Circadian Rhythms 1:19-26 |
 | At least 8 feeds in 24 hours, in the first weeks | NHS, Breastfeeding: the first few days; CDC, How Much and How Often to Breastfeed; AAP (HealthyChildren.org), How Often to Breastfeed |
 | Feeds in 24 hours from 6 weeks to 6 months | Kent et al. 2006, Pediatrics 117:e387-e395 |
 | Feeds in 24 hours with formula | CDC, How Much and How Often to Feed Infant Formula |

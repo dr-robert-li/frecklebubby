@@ -51,7 +51,7 @@
 					{#each p.rows as row, i (i)}
 						<li class={row.kind} class:changed={row.change}>
 							<strong>{row.time}</strong>
-							<span>{row.label}{row.end ? ` to ${row.end}` : ''}{#if row.change} <span class="tag step">small step</span>{:else if row.basis !== 'own'} <span class="tag">{row.basis === 'age' ? 'typical for the age' : 'partly typical'}</span>{/if}
+							<span>{row.label}{row.end ? ` to ${row.end}` : ''}{#if row.optional} <span class="tag">some days</span>{/if}{#if row.change} <span class="tag step">small step</span>{:else if row.basis !== 'own'} <span class="tag">{row.basis === 'age' ? 'typical for the age' : 'partly typical'}</span>{/if}
 								{#if row.change}<br /><span class="small">{row.change}</span>{/if}
 								{#if row.note}<br /><span class="muted small">{row.note}</span>{/if}
 								{#if row.earliest}<br /><span class="muted small">Usually starts {row.earliest} to {row.latest}</span>{/if}</span>

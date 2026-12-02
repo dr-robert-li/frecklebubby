@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from frecklebubby.models import Entry
 from frecklebubby.services.children import get_child
-from frecklebubby.services.regime import blend, pct, regime
+from frecklebubby.services.regime import blend, pct, published, regime
 
 from .conftest import ctx_for, make_family
 
@@ -82,7 +82,7 @@ async def test_one_unusual_day_does_not_move_the_plan(client):
 
 
 async def test_a_little_too_little_sleep_gets_the_smallest_step_and_follows_the_logs(client):
-    s, c, cid = await child(client, birthdate="2026-01-10")  # 10 months: 12 to 15 hours recommended, 10 to 18 can be right
+    s, c, cid = await child(client, birthdate="2026-01-10")  # 10 months: 12 to 16 hours recommended, 10 to 18 can be right
     for d in range(6, 17):  # 9 h at night and 2 naps of 45 minutes: 10.5 hours
         day(s, cid, d, bed=(21, 0), naps=((10, 0, 45), (14, 30, 45)), feeds=())
     s.commit()
@@ -91,7 +91,7 @@ async def test_a_little_too_little_sleep_gets_the_smallest_step_and_follows_the_
     assert rows(r) == [("10:00", "10:45", "nap"), ("14:30", "15:15", "nap"), ("20:45", "06:00", "night")]
     assert changed(r) == [("20:45", "night", "15 minutes earlier than Ada's usual 21:00")]
     text = r["nudges"][0]["text"]
-    assert len(r["nudges"]) == 1 and "10.5 hours" in text and "12 to 15 hours" in text and r["nudges"][0]["cites"]
+    assert len(r["nudges"]) == 1 and "10.5 hours" in text and "12 to 16 hours" in text and r["nudges"][0]["cites"]
     assert "can also be right for some children" in text and "adds about 15 minutes" in text
     assert {f["key"]: f["value"] for f in r["facts"]}["total"] == "10.5 hours"  # the fact is the logs, not the plan
     assert not any("speak to a doctor or nurse" in n["text"] for n in r["notes"][:2])
@@ -136,16 +136,22 @@ async def test_more_sleep_than_recommended_is_never_cut(client):
     assert "speak to a doctor or nurse" in text and "hard to wake" in text
 
 
-async def test_from_2_years_a_long_late_nap_with_a_late_night_ends_a_little_earlier(client):
+async def test_from_2_years_a_long_late_nap_with_a_late_night_gets_a_note_and_the_nap_is_not_made_shorter(client):
     s, c, cid = await child(client, birthdate="2024-03-01")  # 2 years 8 months
     for d in range(6, 17):  # nap 13:00 to 15:45, night 21:00 to 06:45: 12.5 hours, inside the range
         day(s, cid, d, wake=(6, 45), bed=(21, 0), naps=((13, 0, 165),), feeds=())
     s.commit()
     r = regime(s, c, BNE, NOW)
-    assert rows(r) == [("13:00", "15:30", "nap"), ("21:00", "06:45", "night")]
-    assert changed(r) == [("13:00", "nap", "Ends 15 minutes earlier than Ada's usual 15:45. Wake Ada gently.")]
-    assert "longer than 2 hours" in r["nudges"][0]["text"] and len(r["nudges"][0]["cites"]) == 2
-    # The same nap with an early night: the night does not suffer, so the nap stays.
+    assert rows(r) == [("13:00", "15:45", "nap"), ("21:00", "06:45", "night")] and changed(r) == []
+    assert not any(x["optional"] for x in r["schedule"])  # a nap on each day is in the plan as before
+    text = r["nudges"][0]["text"]
+    assert len(r["nudges"]) == 1 and "a nap of about 2.8 hours that ends at about 15:45" in text
+    assert "a night sleep from about 21:00 to about 06:45" in text and "the evidence is of low quality" in text
+    assert "one thing to try" in text and "The plan does not change the nap." in text
+    # The limits of the app's own trigger are not in the text: they are not research findings and not advice.
+    assert not any(w in text for w in ("2 hours", "15:00", "20:30", "10 hours"))
+    assert [x["title"][:7] for x in r["sources"] if x["n"] in r["nudges"][0]["cites"]] == ["Napping"]  # Thorpe 2015 only
+    # The same nap with an early night: no note.
     s, c, cid = await child3(client, birthdate="2024-03-01", email="d@example.com")
     for d in range(6, 17):
         day(s, cid, d, wake=(6, 45), bed=(19, 30), naps=((13, 0, 135),), feeds=())
@@ -188,12 +194,45 @@ async def test_a_child_of_3_years_with_and_without_a_nap(client):
     assert r["basis"] == "age" and r["age_band"] == "3 to 4 years"
     assert [x["kind"] for x in r["schedule"]] == ["nap", "night"]
     assert any("About half of the children of this age still nap" in n["text"] for n in r["notes"])
-    for d in range(6, 17):  # 11 hours at night: inside 10 to 13 hours
-        day(s, cid, d, wake=(6, 30), bed=(19, 30), naps=((12, 30, 90),) if d % 3 == 0 else (), feeds=())
+    # From 3 years the recommended sleep does not say that each child naps.
+    assert any("10 to 13 hours. A nap is included if the child has one." in n["text"] for n in r["notes"])
+    # The night for the age is from the cohort studies: bedtime to wake time, not measured sleep.
+    assert {f["key"]: f["label"] for f in r["facts"]}["night_sleep"] == "Night, bedtime to wake time"
+    assert any("It is not measured sleep." in n["text"] for n in r["notes"])
+    for d in range(6, 17):  # 11 hours at night: inside 10 to 13 hours. A nap on 1 day only
+        day(s, cid, d, wake=(6, 30), bed=(19, 30), naps=((12, 30, 90),) if d == 10 else (), feeds=())
     s.commit()
     r = regime(s, c, BNE, NOW)
     assert rows(r) == [("19:30", "06:30", "night")] and r["naps"] == 0 and r["nudges"] == []
-    assert any("The number of naps is changing" in n["text"] for n in r["notes"])
+    assert {f["key"]: f["label"] for f in r["facts"]}["night_sleep"] == "Sleep at night"  # the child's own logs
+
+
+async def test_from_2_years_a_nap_on_some_days_is_a_nap_for_some_days(client):
+    s, c, cid = await child(client, birthdate="2023-06-01")  # 3.5 years
+    for d in range(6, 17):  # a nap on each second day; 11 hours at night
+        day(s, cid, d, wake=(6, 30), bed=(19, 30), naps=((12, 30, 90),) if d % 2 else (), feeds=())
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    # The nap is at the usual time of the days with a nap. The night is not longer: the nap is not added to it.
+    assert rows(r) == [("12:30", "14:00", "nap"), ("19:30", "06:30", "night")] and changed(r) == [] and r["nudges"] == []
+    nap = r["schedule"][0]
+    assert nap["optional"] and nap["basis"] == "own" and nap["note"] == "About 1.5 hours. On 5 of the last 10 days with logs"
+    assert not r["schedule"][1]["optional"]
+    note = next(n["text"] for n in r["notes"] if "nap for some days" in n["text"])
+    assert "bedtime can be up to 30 minutes earlier" in note and "Do not add the full length of the nap" in note
+    assert "does not tell you to stop the nap or to keep it" in note
+    # The sleep in 24 hours counts the nap by its share of the days: 11 hours and half of 1.5 hours.
+    assert {f["key"]: f["value"] for f in r["facts"]}["total"] == "11.8 hours"
+
+
+async def test_the_nap_length_for_the_age_stays_in_the_common_range(client):
+    s, c, cid = await child(client, birthdate="2023-06-01")  # 3.5 years: about 1 to 2 hours
+    for d in (15, 16):  # 2 days only, with a nap of 3 hours: mixed with the value for the age
+        day(s, cid, d, wake=(6, 30), bed=(19, 30), naps=((12, 0, 180),), feeds=())
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    nap = next(x for x in r["schedule"] if x["kind"] == "nap")
+    assert nap["basis"] == "mixed" and nap["note"] == "About 2 hours"
 
 
 async def test_a_day_with_an_awake_time_that_is_not_possible_is_a_rough_guide(client):
@@ -470,3 +509,5 @@ async def test_the_route_and_the_helpers(client):
     assert blend([], None) is None and blend([], 7)["basis"] == "age"
     assert blend([10, 10], 20) == {"value": 16, "basis": "mixed", "samples": 2}
     assert blend([1, 1, 1, 1, 50], 20)["value"] == 1  # 5 days: own median only, the tail does not count
+    # The number of naps for the age with no norms file: 3 to 5 months, 2 from 6 to 11 months, 1 from 12 months.
+    assert [published(m).get("naps", 1) for m in (2, 5, 8, 14, 30)] == [3, 3, 2, 1, 1]

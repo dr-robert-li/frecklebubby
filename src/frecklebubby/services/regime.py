@@ -19,6 +19,10 @@ time, sleep, and again, for 24 hours. Each length is the baby's own middle value
 the clock times at which the baby slept most often gave a day that no parent can follow: the times of a young baby
 move from day to day, so real sleeps disappeared and the plan showed hours awake at night.)
 
+From 2 years the plan takes no side on the nap. It never makes a nap shorter, and it never adds the length of a nap
+to the night. The share of the logged days with a nap decides: a nap on most days is in the plan, a nap on some days
+is in the plan as a nap for some days, and a nap on few days is not in the plan. It comes back when the logs show it.
+
 All times of the plan are on a grid of 15 minutes. A more exact time is not real for a child.
 """
 
@@ -179,6 +183,12 @@ STEP_MIN, STEP_MAX = 15, 60  # minutes of sleep that one plan adds: a quarter of
 BED_STEP = 15  # the most that one plan moves bedtime
 NAP_STEP = 15  # the most that one plan makes a nap longer
 NAP_DOUBT_MONTHS = 6
+# From NAP_END_MONTHS the end of napping is gradual, and a nap can come back. The share of the logged days with a
+# nap decides. NAP_MOST or more (about 6 days a week): the nap is in the plan. From NAP_SOME (about 2 days a week)
+# to NAP_MOST: the nap is in the plan as a nap for some days. Less: no nap in the plan. No state is stored.
+NAP_END_MONTHS = 24
+NAP_MOST, NAP_SOME = 0.8, 0.25
+NO_NAP_BED = 30  # minutes: the most that bedtime can be earlier on a day with no nap (the note says so; no step)
 PART = 6 * 60  # a young baby: the 24 hours from the morning wake, in parts of 6 hours (the evening is not the morning)
 MIN_AWAKE = 60  # a young baby: one plan does not make an awake time shorter than this
 NEAR = 30  # minutes: a feed this near to a wake (or to the start of a sleep) belongs to it
@@ -315,6 +325,7 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     bands = table()["sleep_bands"]
     b = next(x for x in bands["bands"] if x["min_months"] <= months and (x["max_months"] is None or months < x["max_months"]))
     words = f"{b['rec_low']} to {b['rec_high']} hours"
+    band_cites = b.get("cites") or [bands["cite"]]
     if rhythm and own_total is not None and basis != "age":
         # The chain is one typical day. Its sleep can be more than the middle day of the logs: on some days an awake
         # time is much longer, or a sleep is not logged. The steps start from the day that the plan shows.
@@ -340,12 +351,12 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
                             + (f"{b['ok_low']} hours or more can also be right for some children, so the step is small. "
                                if inside else "")
                             + f"This plan adds about {dur(added)} of sleep. The plan changes in small steps. When "
-                              f"{name}'s logs follow, the next plan takes the next step.", "cites": [bands["cite"]]})
+                              f"{name}'s logs follow, the next plan takes the next step.", "cites": list(band_cites)})
                 caveats.append({"text": f"The app counts only the sleep that is logged. If {name} sleeps at times that "
                                         "are not logged, log them, and the plan needs fewer changes."
                                         + ("" if inside else f" Fewer than {b['ok_low']} hours of sleep in 24 hours is "
                                            "not recommended for this age. If the logs are complete, speak to a doctor "
-                                           "or nurse."), "cites": [] if inside else [bands["cite"]]})
+                                           "or nurse."), "cites": [] if inside else list(band_cites)})
         elif own_total > b["ok_high"] * 60:
             # Much more sleep than recommended. No source says to cut the sleep of a healthy child: check, not cut.
             nudges.append({
@@ -353,31 +364,29 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
                         f"does not cut sleep. First check the logs: a sleep timer that was not stopped gives too many "
                         f"hours. If the logs are right, speak to a doctor or nurse. Long sleep can be a sign of illness. "
                         f"See a doctor soon if {name} is hard to wake, is floppy, does not feed well, has fewer wet "
-                        "nappies, or has yellow skin.", "cites": [bands["cite"]]})
+                        "nappies, or has yellow skin.", "cites": list(band_cites)})
         elif own_total > b["rec_high"] * 60:
             notes.append({"text": f"{says} This is more than the recommended range of {words}. Up to {b['ok_high']} "
                                   "hours can be right for some children, so the plan makes no change. Speak to a doctor "
-                                  "or nurse if you are worried.", "cites": [bands["cite"]]})
-    # From about 2 years: a long or late nap can move the night. One step down for the nap, when the night suffers.
+                                  "or nurse if you are worried.", "cites": list(band_cites)})
+    # From about 2 years: a long or late nap with a late or short night gets one check. The limits are the app's own
+    # trigger, not a research finding: the source gives a direction only. The plan never makes a nap shorter.
     lim = table()["nap_limit"]
     naps_ = [x for x in blocks if x["kind"] == "nap"]
     night_ = next((x for x in blocks if x["kind"] == "night"), None)
     if steps and not doubts and not rhythm and basis != "age" and months >= lim["from_months"] and naps_ and night_:
         nap = naps_[-1]
         long_, late = nap["end"] - nap["start"] > lim["max_minutes"], nap["end"] > lim["latest_end"]
-        usual_start = night_["start"] + (BED_STEP if night_.get("change") else 0)
+        usual_start = night_.get("usual", night_["start"])
         suffers = usual_start > lim["late_night_start"] or night_["end"] - usual_start < lim["short_night"]
         if (long_ or late) and suffers and not nap.get("change"):
-            step = min(lim["step"], nap["end"] - nap["start"] - 45)
-            if step >= 5:
-                nap["change"] = f"Ends {step} minutes earlier than {name}'s usual {clock(nap['end'])}. Wake {name} gently."
-                nap["end"] -= step
-                nudges.append({
-                    "text": f"{name}'s nap " + ("is longer than 2 hours" if long_ else f"ends after {clock(lim['latest_end'])}")
-                            + f", and the night sleep starts late or is short. From about 2 years, a long or late nap can "
-                              f"move the night sleep. This plan ends the nap {step} minutes earlier. A nap of 2 hours at "
-                              f"most, with the child awake by {clock(lim['latest_end'])}, is the usual advice.",
-                    "cites": list(lim["cites"])})
+            nudges.append({
+                "text": f"{name}'s logs show a nap of about {dur(nap['end'] - nap['start'])} that ends at about "
+                        f"{clock(nap['end'])}, and a night sleep from about {clock(usual_start)} to about "
+                        f"{clock(night_['end'])}. After about 2 years, a nap can go with a later and shorter night sleep. "
+                        "This comes from a review of studies, and the evidence is of low quality. If the late night is a "
+                        "problem for your family, an earlier or shorter nap is one thing to try. The plan does not "
+                        "change the nap.", "cites": list(lim["cites"])})
     # --- feeds: checks from the child's own logs -----------------------------------------------------------------------
     # A low number of feeds gives a check text and no change: no source tells a parent to add one feed. The signs of
     # enough milk are nappies and weight, not the number of feeds.
@@ -499,6 +508,13 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
     counts = [d["naps"] for d in days]
     recent = [d["naps"] for d in days if d["day"] >= -7]
     k = mode(recent) if len(recent) >= 4 else mode(counts) if len(counts) >= 3 else age.naps()
+    # From 2 years the nap days of the logs decide. The plan does not tell a family to stop a nap or to keep it.
+    on = sum(1 for c in counts if c)
+    share = on / len(counts) if months >= NAP_END_MONTHS and len(counts) >= 4 else 1
+    if share < NAP_SOME:
+        k = 0
+    elif share < NAP_MOST:  # a nap for some days: the usual nap of the days with a nap
+        k = mode([c for c in counts if c])
     kdays = [d for d in days if d["naps"] == k]
     # No value for the age (a child older than the data): the times in the child's profile.
     wake = blend([d["ends"][0] - d["day"] * DAY for d in days], age.value("wake") or night1)
@@ -509,12 +525,17 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
         key = str(min(i + 1, 4))
         ww = blend([d["starts"][i] - d["ends"][i] for d in kdays], age.liu("ww", key) or (lo + hi) / 2)
         length = blend([d["durations"][i] for d in kdays], age.value("nap_minutes", key) or 60)
+        common = age.pub.get("nap_minutes") or {}
+        if length["basis"] != "own" and "low" in common:  # the value for the age stays in the range that is common
+            length["value"] = min(max(length["value"], common["low"]), common["high"])
         at = t + ww["value"]
         if at + length["value"] > bed["value"] - 30:  # no room before bedtime
             break
         own_starts = [d["starts"][i] - d["day"] * DAY for d in kdays]
         b = {"start": at, "end": at + length["value"], "kind": "nap", "label": f"Nap time {i + 1}" if k > 1 else "Nap time",
              "basis": ww["basis"]}
+        if share < NAP_MOST:
+            b.update(optional=True, share=share, days=f"On {on} of the last {len(counts)} days with logs")
         if len(own_starts) >= MIN_OWN:
             b["low"], b["high"] = pct(own_starts, 0.1), pct(own_starts, 0.9)
         blocks.append(b)
@@ -533,21 +554,35 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
         age.cite(wakes_age["cite"])
     wakes = blend([len(r["wakes"]) for r in recs], wakes_age and wakes_age["p50"])
     night_sleep = blend([r["sleep"] for r in recs], age.value("night_sleep"))
-    day_sleep = sum(b["end"] - b["start"] for b in blocks[:-1])
+    # A nap for some days counts by its share of the days.
+    day_sleep = sum((b["end"] - b["start"]) * b.get("share", 1) for b in blocks[:-1])
     own_total = None
     if night_sleep:
         total = {**night_sleep, "value": night_sleep["value"] + day_sleep}
         total.pop("low", None)
         own_total = total["value"]
         fact("total", "Sleep in 24 hours", total, "total", hours)
-        fact("night_sleep", "Sleep at night", night_sleep, "night_sleep", hours)
+        # The night for the age from the cohort studies is the time from bedtime to wake time, not measured sleep.
+        cohort = age.b is None and night_sleep["basis"] != "own" and "night_sleep" in age.pub
+        fact("night_sleep", "Night, bedtime to wake time" if cohort and night_sleep["basis"] == "age" else "Sleep at night",
+             night_sleep, "night_sleep", hours)
+        if cohort:
+            notes.append({"text": "The typical night for the age in this plan is the time from bedtime to wake time. "
+                                  "It is not measured sleep.", "cites": [age.pub["night_sleep"]["cite"]]})
     fact("longest", "Longest sleep at night", blend([r["longest"] for r in recs], age.value("longest_night")),
          "longest_night", hours)
     fact("wakes", "Wakes at night", wakes, "night_wakes", num, count=True)
     if counts:  # the typical number only describes children of this age: no step toward it
         fact("naps", "Sleeps in the day", blend(counts, None), "naps", num, count=True, flag=False)
 
-    if len(counts) >= 4 and counts.count(k) / len(counts) < 0.7:
+    if any(b.get("optional") for b in blocks):
+        notes.append({"text": f"{name} had a nap on {on} of the last {len(counts)} days with logs. The plan shows the nap "
+                              f"as a nap for some days, at {name}'s usual nap time. The plan follows the logs: it does not "
+                              "tell you to stop the nap or to keep it. On a day with no nap, bedtime can be up to "
+                              f"{NO_NAP_BED} minutes earlier. Do not add the full length of the nap to the night. In one "
+                              f"small study, the night after a day with no nap was about {NO_NAP_BED} minutes longer.",
+                      "cites": ["lassonde16"]})
+    elif len(counts) >= 4 and counts.count(k) / len(counts) < 0.7:
         other = mode([c for c in counts if c != k])
         notes.append({"text": f"{name} had {_naps(k)} on {counts.count(k)} of {len(counts)} days and {_naps(other)} on "
                               f"{counts.count(other)}. The number of naps is changing. This plan shows a day with "
@@ -676,7 +711,7 @@ def _more_sleep(blocks: list[dict], step: int, rhythm: bool, age: Age, name: str
     for b in naps:
         more = NAP_STEP
         nxt = min(x["start"] for x in blocks if x["start"] > b["start"])
-        if rest >= more and b["end"] + more <= nxt - 60:
+        if rest >= more and not b.get("optional") and b["end"] + more <= nxt - 60:
             b["change"] = f"{more} minutes longer than {name}'s usual {dur(b['end'] - b['start'])}. Do not wake {name}."
             b["end"] += more
             added += more
@@ -727,12 +762,13 @@ def _block_row(b: dict, name: str) -> dict:
     return {"at": b["start"], "time": clock(b["start"]), "end": clock(b["end"]), "kind": b["kind"], "label": b["label"],
             "part": "night" if b["kind"] == "night" else "day", "basis": b["basis"],
             "earliest": clock(b["low"]) if usual else None, "latest": clock(b["high"]) if usual else None,
-            "change": b.get("change"), "note": f"About {dur(b['end'] - b['start'])}"}
+            "change": b.get("change"), "optional": bool(b.get("optional")),
+            "note": f"About {dur(b['end'] - b['start'])}" + (f". {b['days']}" if b.get("optional") else "")}
 
 
 def _feed_row(f: dict) -> dict:
     return {"at": f["at"], "time": clock(f["at"]), "end": None, "kind": "feed", "label": "Feed", "part": f["part"],
-            "basis": f["basis"], "earliest": None, "latest": None, "change": f["change"], "note": None}
+            "basis": f["basis"], "earliest": None, "latest": None, "change": f["change"], "optional": False, "note": None}
 
 
 def _fact(facts: list, age: Age, key: str, label: str, v: dict | None, field: str | None, fmt, count: bool = False,
@@ -757,9 +793,10 @@ def _finish(age: Age, months: float, notes: list[dict], out: dict) -> dict:
     """The rules for the age, and a number for each source that the plan used."""
     bands = table()["sleep_bands"]
     b = next(x for x in bands["bands"] if x["min_months"] <= months and (x["max_months"] is None or months < x["max_months"]))
-    notes.append({"text": f"Recommended sleep in 24 hours for this age: {b['rec_low']} to {b['rec_high']} hours, naps "
-                          f"included. {b['ok_low']} to {b['ok_high']} hours can be right for some children.",
-                  "cites": [bands["cite"]]})
+    notes.append({"text": f"Recommended sleep in 24 hours for this age: {b['rec_low']} to {b['rec_high']} hours. "
+                          + ("A nap is included if the child has one. " if months >= 36 else "Naps are included. ")
+                          + f"{b['ok_low']} to {b['ok_high']} hours can be right for some children.",
+                  "cites": list(b.get("cites") or [bands["cite"]])})
     notes += [{"text": x["text"], "cites": list(x["cites"])} for x in age.pub["notes"]]
     both = out["nudges"] + notes
     for x in both:

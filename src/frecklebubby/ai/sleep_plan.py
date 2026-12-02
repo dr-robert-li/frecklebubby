@@ -55,7 +55,8 @@ def plan_text(r: dict) -> str:
                      "awake time, sleep, and again). The lengths are the baby's usual values. The times are a guide.")
     for x in r["schedule"]:
         change = f" [small change in this plan: {x['change']}]" if x["change"] else ""
-        lines.append(f"- {x['time']}{'-' + x['end'] if x['end'] else ''} {x['label']}{change}")
+        some = " (on some days only)" if x.get("optional") else ""
+        lines.append(f"- {x['time']}{'-' + x['end'] if x['end'] else ''} {x['label']}{some}{change}")
     if r["nudges"]:
         lines += ["Small steps toward best practice in this plan:"] + [f"- {n['text']}" for n in r["nudges"]]
     lines.append("Facts:")
