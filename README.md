@@ -72,7 +72,7 @@ Your data stays on your server.
   can support your child.
 - Has Tablet Mode: on a tablet on its side, a laptop or a desktop computer, the app uses the full width. Home
   shows the tiles with panels next to them: today, the day and night plan, the last 7 days with the insights, and
-  the assistant. You select the panels. A phone and a tablet in portrait keep the phone layout.
+  the assistant. You select the panels and their order. A phone and a tablet in portrait keep the phone layout.
 - Imports your data from another baby tracker app, once or as often as you like (see [Operations](docs/operations.md)).
 
 <div align="center">

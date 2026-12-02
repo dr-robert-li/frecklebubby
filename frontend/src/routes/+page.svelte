@@ -30,13 +30,51 @@
 	} catch {
 		/* default: all panels */
 	}
-	function setPanel(k: string, on: boolean) {
-		panels[k] = on;
+	// the order of the panels, also for this device; a new panel of a later release goes to the end
+	const ORDER_KEY = 'fb.panelOrder';
+	const KEYS: string[] = PANELS.map(([k]) => k);
+	let order = $state(KEYS);
+	try {
+		const saved: string[] = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]').filter((k: string) => KEYS.includes(k));
+		order = [...new Set([...saved, ...KEYS])];
+	} catch {
+		/* default order */
+	}
+	const label = (k: string) => PANELS.find(([p]) => p === k)![1];
+	function store(key: string, value: unknown) {
 		try {
-			localStorage.setItem(PANEL_KEY, JSON.stringify(panels));
+			localStorage.setItem(key, JSON.stringify(value));
 		} catch {
 			/* this visit only */
 		}
+	}
+	function setPanel(k: string, on: boolean) {
+		panels[k] = on;
+		store(PANEL_KEY, panels);
+	}
+	/** Put panel `k` at position `to`. */
+	function movePanel(k: string, to: number) {
+		if (to < 0 || to >= order.length) return;
+		const rest = order.filter((x) => x !== k);
+		rest.splice(to, 0, k);
+		order = rest;
+		store(ORDER_KEY, order);
+	}
+	let dragged = $state('');
+	let pOver = $state('');
+	// Pointer events, not the HTML drag events: the same code for a mouse, a finger and a pen.
+	function gripDown(e: PointerEvent, k: string) {
+		e.preventDefault();
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		dragged = pOver = k;
+	}
+	function gripMove(e: PointerEvent) {
+		if (!dragged) return;
+		pOver = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? '';
+	}
+	function gripUp() {
+		if (dragged && pOver && pOver !== dragged) movePanel(dragged, order.indexOf(pOver));
+		dragged = pOver = '';
 	}
 	const wide = $derived(screen.wide);
 	// the last 7 days, for the week pattern in the insights panel
@@ -264,42 +302,44 @@
 
 	<div class="side">
 	<div class="panels">
-	{#if s && (!wide || panels.today)}
-		{@const d = s.today}
-		<section class="card">
-			<h2>Today</h2>
-			<div class="totals">
-				<div><span>Sleep</span><strong>{fmtDur(d.sleep.total_seconds)}</strong></div>
-				<div><span>Breastfed</span><strong>{fmtDur(d.feeds.nursing_seconds)}</strong></div>
-				<div><span>Wee</span><strong>{d.nappies.wet}</strong></div>
-				<div><span>Poo</span><strong>{d.nappies.dirty}</strong></div>
-				<div><span>Bottle</span><strong>{fmtUnit('volume', d.feeds.bottle_ml, units())}</strong></div>
-			</div>
-			<Timeline entries={app.today} onpick={(e) => (sheet = { type: e.type, entry: e })} empty="Nothing logged today. Tap a tile above to start." />
-		</section>
-	{/if}
-	{#if wide}
-		{#if panels.plan}
-			<div class="panel">
+	{#each order as k (k)}
+	{#if k === 'today' ? s && (!wide || panels.today) : wide && panels[k]}
+		<div class="panel" class:chatpanel={k === 'chat'} class:over={pOver === k && dragged !== k} class:dragged={dragged === k} data-panel={k}>
+			{#if wide}
+				<!-- the pointer way; the panels sheet has buttons for the same task -->
+				<span class="grip" aria-hidden="true" title="Move this panel"
+					onpointerdown={(e) => gripDown(e, k)} onpointermove={gripMove} onpointerup={gripUp} onpointercancel={() => (dragged = pOver = '')}><Icon name="grip" size={20} /></span>
+			{/if}
+			{#if k === 'today' && s}
+				{@const d = s.today}
+				<section class="card">
+					<h2>Today</h2>
+					<div class="totals">
+						<div><span>Sleep</span><strong>{fmtDur(d.sleep.total_seconds)}</strong></div>
+						<div><span>Breastfed</span><strong>{fmtDur(d.feeds.nursing_seconds)}</strong></div>
+						<div><span>Wee</span><strong>{d.nappies.wet}</strong></div>
+						<div><span>Poo</span><strong>{d.nappies.dirty}</strong></div>
+						<div><span>Bottle</span><strong>{fmtUnit('volume', d.feeds.bottle_ml, units())}</strong></div>
+					</div>
+					<Timeline entries={app.today} onpick={(e) => (sheet = { type: e.type, entry: e })} empty="Nothing logged today. Tap a tile above to start." />
+				</section>
+			{:else if k === 'plan'}
 				<DayNightPlan brief />
 				<a class="more small" href="/assistant?tab=plan">The full plan</a>
-			</div>
-		{/if}
-		{#if panels.insights}
-			<div class="panel">
+			{:else if k === 'insights'}
 				<section class="card" aria-label="The last 7 days">
 					<h2>The last 7 days</h2>
 					<Pattern days={weekDays} entries={week} tall={false} onpick={() => goto('/history')} />
 				</section>
 				<Insights />
-			</div>
-		{/if}
-		{#if panels.chat}
-			<div class="panel chatpanel">
+			{:else if k === 'chat'}
 				<h2 class="sr-only">Assistant</h2>
 				<Chat />
-			</div>
-		{/if}
+			{/if}
+		</div>
+	{/if}
+	{/each}
+	{#if wide}
 		{#if !PANELS.some(([k]) => panels[k])}<p class="empty card">All panels are hidden. Select the panels button at the top to show them.</p>{/if}
 	{/if}
 	</div>
@@ -308,10 +348,16 @@
 
 	{#if screen.panelEdit && wide}
 		<Sheet title="Panels on Home" onclose={() => (screen.panelEdit = false)}>
-			<p class="muted small">Select what Home shows on a wide screen. This setting is for this device only.</p>
-			{#each PANELS as [k, l] (k)}
-				<label class="check"><input type="checkbox" checked={panels[k]} onchange={(e) => setPanel(k, e.currentTarget.checked)} /> {l}</label>
-			{/each}
+			<p class="muted small">Select what Home shows on a wide screen, and the order. You can also move a panel on Home with its handle. This setting is for this device only.</p>
+			<ul class="list order">
+				{#each order as k, i (k)}
+					<li>
+						<label class="check"><input type="checkbox" checked={panels[k]} onchange={(e) => setPanel(k, e.currentTarget.checked)} /> {label(k)}</label>
+						<button class="ghost small" disabled={i === 0} onclick={() => movePanel(k, i - 1)} aria-label="Move {label(k)} up"><Icon name="up" size={18} /></button>
+						<button class="ghost small" disabled={i === order.length - 1} onclick={() => movePanel(k, i + 1)} aria-label="Move {label(k)} down"><Icon name="down" size={18} /></button>
+					</li>
+				{/each}
+			</ul>
 			<button class="wide" onclick={() => (screen.panelEdit = false)}>Done</button>
 		</Sheet>
 	{/if}
@@ -346,6 +392,44 @@
 	.panel {
 		min-width: 0;
 		position: relative;
+	}
+	/* the handle to move a panel with the pointer */
+	.grip {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		z-index: 1;
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		color: var(--ink-soft, var(--ink));
+		opacity: 0.55;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+	}
+	.grip:hover {
+		opacity: 1;
+	}
+	/* the chat has no heading: keep its first text clear of the handle */
+	.home.wide .chatpanel :global(.card > :first-child) {
+		padding-right: 32px;
+	}
+	.panel.dragged {
+		opacity: 0.4;
+	}
+	.panel.over > :global(.card:first-of-type) {
+		outline: 3px dashed var(--accent);
+		outline-offset: 2px;
+	}
+	.order li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.order .check {
+		flex: 1;
 	}
 	.more {
 		display: block;

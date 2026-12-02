@@ -31,13 +31,33 @@ test.describe('tablet in landscape', () => {
 		await page.goto('/');
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
 		await page.getByRole('button', { name: 'Panels on Home' }).click();
-		await page.getByRole('dialog').getByLabel('Assistant').uncheck();
+		await page.getByRole('dialog').getByRole('checkbox', { name: 'Assistant' }).uncheck();
 		await shot(page, 'tablet-2-panels', false, 'm20');
 		await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
 		await page.reload();
 		await expect(page.getByRole('region', { name: 'Day and night plan' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
+	});
+
+	test('the person changes the order of the panels, and the order stays on this device', async ({ page, family }) => {
+		await page.goto('/');
+		const order = () => page.locator('[data-panel]').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel')));
+		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
+		expect(await order()).toEqual(['today', 'plan', 'insights', 'chat']);
+		// with the buttons of the panels sheet (also the keyboard way)
+		await page.getByRole('button', { name: 'Panels on Home' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Move Assistant up' }).click();
+		await shot(page, 'tablet-3-order', false, 'm20');
+		await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+		expect(await order()).toEqual(['today', 'plan', 'chat', 'insights']);
+		// with the handle of a panel
+		await page.locator('[data-panel="chat"] .grip').dragTo(page.locator('[data-panel="today"]'));
+		expect(await order()).toEqual(['chat', 'today', 'plan', 'insights']);
+		await page.reload();
+		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
+		expect(await order()).toEqual(['chat', 'today', 'plan', 'insights']);
+		await shot(page, 'tablet-3-moved', false, 'm20');
 	});
 
 	test('History shows the week and one day side by side', async ({ page, family }) => {

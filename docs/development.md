@@ -65,7 +65,8 @@ and the person did not select "Phone layout" in **Settings > Appearance**. The s
 - A screen with a wide layout is in the list `WIDE` in `frontend/src/routes/+layout.svelte`. The other screens
   (forms) keep the phone width.
 - The Home panels are components that the assistant screen also uses: `Chat`, `Insights`, `DayNightPlan`,
-  and `Pattern`. The panel selection is in `localStorage` (`fb.panels`).
+  and `Pattern`. The panel selection is in `localStorage` (`fb.panels`), and the
+  order of the panels also (`fb.panelOrder`).
 - The tests are in `e2e/tests/16-tablet-mode.spec.ts`, at 1180 × 820, 1440 × 900 and 820 × 1180.
 
 ## Plug-ins
