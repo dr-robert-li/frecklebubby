@@ -66,15 +66,15 @@ CLOSE_GAP, CLOSE_RUN = 60, 3  # feeds close together: 3 feed starts or more, eac
 NIGHT_LIMIT, NIGHT_LIMIT_DAYS = 300, 28  # the first 4 weeks: no more than about 4 to 5 hours at night with no feed
 MANY_FEEDS = (1.5, 3)  # days with many feeds: 1.5 times the child's usual number, and 3 feeds or more above it
 # The texts of 0.10.6. Each one is in one place, so the wording is easy to change.
-ON_DEMAND = ("{name} is still figuring out their sleep patterns. Let {name} sleep when {name} shows signs of tiredness. "
-             "These times show the current patterns.")  # the first note, younger than RHYTHM_DAYS
-FEED_SUMMARY = "{name}'s logs show about {feeds} feeds in 24 hours{night}. Feed {name} when {name} shows signs of hunger."
-FEED_SUMMARY_NIGHT = ", and about {feeds} of them at night"
-WAKE_FEED = ("In the first weeks, do not let more than about 4 to 5 hours pass at night without a feed. {name}'s logs "
-             "show longer times at night with no feed. Wake {name} for a feed if {name} is asleep.")
+ON_DEMAND = ("{name} is still figuring out their sleep patterns. Let {name} sleep when they show signs of tiredness. "
+             "These times show {name}'s current patterns.")  # the first note, younger than RHYTHM_DAYS
+FEED_SUMMARY = "{name} has about {feeds} in 24 hours{night}. Feed {name} when they show signs of hunger."
+FEED_SUMMARY_NIGHT = ", and about {feeds} of them are at night"
+WAKE_FEED = ("In the first 4 weeks, babies do well with no more than about 4 to 5 hours between feeds, also at night. {name}'s logs "
+             "show longer times at night with no feed. Wake {name} gently for a feed.")
 # A fact outside the range for the age: the sentence of the row. A key that is not here gets "".
-OUTSIDE = ("This is not a problem by itself. Children differ a lot. Speak to a doctor or nurse if you are worried.")
-OUTSIDE_BY_KEY = {"total": "Check that all sleeps are logged. The steps of this plan show what to do."}
+OUTSIDE = "Children differ a lot, and this can be right for your child. A doctor or nurse can help if you are worried."
+OUTSIDE_BY_KEY = {"total": "Check that all sleeps are logged. The steps of this plan show what to try."}
 RECOMMENDED, TYPICAL = "Recommended", "Typical at this age"
 FEED_NOTE_DAYS = 183  # the notes on days with many feeds and on feeds close together: younger than 6 months
 PARTS = ("night (00:00 to 06:00)", "morning (06:00 to 12:00)", "afternoon (12:00 to 18:00)", "evening (18:00 to 24:00)")
@@ -300,23 +300,23 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     if rhythm:
         blocks, own_days, begin, own_total = _young(age, eps, night0, night1, facts)
         young = age_days < RHYTHM_DAYS
-        head = (f"{name} is a young baby with no fixed day and night yet." if young else
-                f"{name}'s logs do not show a long night yet: the longest sleep of a usual night is about "
-                f"{hours(median(r['longest'] for r in recs))}.")
+        head = ("" if young else  # ON_DEMAND says it for a young baby
+                f"{name}'s nights are still getting longer: the longest sleep of a usual night is now about "
+                f"{hours(median(r['longest'] for r in recs))}. ")
         long_ = next((b["long"] for b in blocks if b["long"]), None)
-        notes.append({"text": f"{head} The plan is one typical day from "
+        notes.append({"text": f"{head}The plan is one typical day from "
                               f"{name}'s usual morning wake: wake, awake time, sleep, and again. Each length is "
                               f"{name}'s usual value for that part of the day. "
                               + (f"At night, the longest sleep is at the position that it most often has in {name}'s "
                                  "logs. " if long_ == "own" else "")
-                              + f"Follow {name}'s signs first: the times are a guide."
+                              + f"{name}'s signs come first: the times are a guide."
                       if own_days >= MIN_ROWS and blocks and blocks[0]["basis"] == "own" else
-                      f"{head} Too few days are logged, so the lengths "
+                      f"{head}There are only a few days of logs so far, so the lengths "
                       "of the awake times and the sleeps are typical for the age.", "cites": ["wong22"] if young else []})
         if long_ == "age":
-            notes.append({"text": "Too few nights are logged to show which sleep of the night is the longest. The plan "
-                                  "shows the first sleep of the night as the longest one. This is a start point, not a "
-                                  f"rule. When more nights are logged, the plan uses the position in {name}'s logs.",
+            notes.append({"text": "There are only a few nights of logs so far, so the plan shows the first sleep of the "
+                                  "night as the longest one. This is a start point, not a rule. With more nights, the "
+                                  f"plan uses the position in {name}'s logs.",
                           "cites": []})
     else:
         blocks, own_days, begin, own_total = _older(name, age, days, recs, months, night0, night1, facts, notes)
@@ -326,12 +326,12 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
                                  "days. Each time is the middle value, so one unusual day does not change the plan.",
                          "cites": []})
     elif basis == "mixed":
-        notes.insert(0, {"text": f"Only {own_days} complete day{'s' if own_days > 1 else ''} of sleep "
-                                 f"{'are' if own_days > 1 else 'is'} logged in the last {DAYS} days. The plan mixes "
+        notes.insert(0, {"text": f"{own_days} complete day{'s' if own_days > 1 else ''} of sleep "
+                                 f"{'are' if own_days > 1 else 'is'} logged in the last {DAYS} days so far. The plan mixes "
                                  f"{name}'s times with typical times for the age. From {MIN_OWN} days, it starts from "
                                  f"{name}'s times only.", "cites": []})
     elif basis == "age":
-        notes.insert(0, {"text": f"No complete day of sleep is logged in the last {DAYS} days. This plan shows typical "
+        notes.insert(0, {"text": f"No complete day of sleep is logged yet in the last {DAYS} days. This plan shows typical "
                                  f"times for the age. Log the sleep, and the plan will start from {name}'s own times.",
                          "cites": []})
 
@@ -346,18 +346,19 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
         fact("feeds_24h", "Feeds in 24 hours", feed_count, "feeds_24h", num, count=True, flag=False)
     fact("feeds", "Feeds at night", night_feeds, "night_feeds", num, count=True)
     if own_feeds:
-        own_night = night_feeds and night_feeds["basis"] == "own"
+        own_night, n = night_feeds and night_feeds["basis"] == "own", round(median(own_feeds))
         notes.append({"text": FEED_SUMMARY.format(
-            name=name, feeds=num(round(median(own_feeds))),
-            night=FEED_SUMMARY_NIGHT.format(feeds=num(round(night_feeds["value"]))) if own_night else ""), "cites": []})
+            name=name, feeds=f"{num(n)} feed{'' if n == 1 else 's'}",
+            night=FEED_SUMMARY_NIGHT.format(feeds=num(round(night_feeds["value"])))
+            if own_night and round(night_feeds["value"]) else ""), "cites": []})
 
     # --- does the plan fit the logs? ------------------------------------------------------------------------------------
     # The calculator knows two patterns: naps and a night, and (a young baby) sleeps round the clock. When the logs
     # do not fit, the plan must say so and take no steps. A confident wrong plan is worse than a rough guide.
     doubts = _doubts(rhythm, blocks, days, eps, own_days, own_total, months)
     if doubts:
-        notes.insert(0, {"text": f"{name}'s logs do not show one regular pattern that the app can use: {doubts[0]} "
-                                 "Read this plan as a rough guide. It takes no steps until the pattern is clearer.",
+        notes.insert(0, {"text": f"{name}'s logs do not show one regular pattern yet: {doubts[0]} "
+                                 "Read this plan as a rough guide. It takes steps when the pattern is clearer.",
                          "cites": []})
 
     # --- small steps toward best practice ----------------------------------------------------------------------------
@@ -495,7 +496,7 @@ def _doubts(rhythm: bool, blocks: list[dict], days: list[dict], eps, own_days: i
     if rhythm:
         planned = sum(b["end"] - b["start"] for b in blocks)
         if own_days >= MIN_ROWS and own_total is not None and abs(planned - own_total) > 180:
-            out.append("the sleep times are very different from day to day.")
+            out.append("the sleep times change a lot from day to day.")
         return out
     if not own_days and logged >= 6:
         out.append("the app does not find a night sleep in them. It looks for the main sleep between 19:00 and 07:00.")

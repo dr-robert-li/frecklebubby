@@ -24,6 +24,8 @@ The day and night plan shows sleep only. The feeds are a note.
 - A number gets a sentence on what to do only when it is outside the range.
 - A baby younger than 12 weeks: the first note of the plan says to let the baby sleep at signs of tiredness. The
   awake time between sleeps comes only from the baby's own logs, with no range for the age.
+- The notes of the plan have a warmer tone. They say what the child does now and what can help. The safety
+  notes keep their full content.
 
 ## [0.10.5] - 2026-12-02
 

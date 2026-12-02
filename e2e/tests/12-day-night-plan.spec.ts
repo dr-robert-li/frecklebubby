@@ -80,7 +80,7 @@ test('a young baby: a chain of cycles from the morning wake, one sleep a little 
 	await expect(plan.locator('.schedule li.changed')).toHaveCount(1); // the sleep. The plan adds no feed.
 	await expect(plan.locator('.schedule li.nap.changed, .schedule li.night.changed')).toContainText('Starts 15 minutes earlier');
 	await expect(plan.locator('.facts')).toContainText('Recommended: 8 to 12');
-	await expect(plan).toContainText('no fixed day and night yet');
+	await expect(plan).toContainText('The plan is one typical day');
 	await shot(page, '12-plan-young');
 	await page.screenshot({ path: `recordings/m2/screens/12-plan-young-full.png`, fullPage: true });
 	await shot(page, '12-plan-young-bottom', true);

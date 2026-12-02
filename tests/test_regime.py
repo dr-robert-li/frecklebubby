@@ -59,7 +59,7 @@ async def test_own_days_give_one_timeline_of_sleep_blocks_and_a_feed_summary(cli
     # From the morning, in the order of the clock. The plan has no feed rows: the feeds are a note.
     assert rows(r) == [("08:00", "09:00", "nap"), ("11:30", "12:30", "nap"), ("15:00", "15:45", "nap"),
                        ("19:00", "06:00", "night")]
-    assert any(n["text"].startswith("Ada's logs show about 6 feeds in 24 hours, and about 2 of them at night.")
+    assert any(n["text"].startswith("Ada has about 6 feeds in 24 hours, and about 2 of them are at night.")
                for n in r["notes"])
     assert r["nudges"] == [] and changed(r) == []  # inside the ranges: the plan is the child's own pattern
     facts = {f["key"]: f for f in r["facts"]}
@@ -274,7 +274,7 @@ async def test_a_young_baby_gets_a_chain_of_cycles_and_small_steps(client):
     # real awake time: the chain goes on with the baby's usual awake time and usual sleep.
     assert sleeps[-1]["end"] == "06:15"
     assert r["notes"][0]["text"].startswith("Ada is still figuring out their sleep patterns.")  # younger than 12 weeks
-    assert any(n["text"].startswith("Ada's logs show about 7 feeds in 24 hours") for n in r["notes"])
+    assert any(n["text"].startswith("Ada has about 7 feeds in 24 hours") for n in r["notes"])
     assert {f["key"]: f["common"] for f in r["facts"]}["awake"] is None  # sleep on demand: no awake range for the age
     assert len(sleeps) == 7 and sum("10:00" < x["time"] < "17:00" for x in sleeps) >= 2
     # The step for more sleep: ONE sleep starts 15 minutes earlier. No new block at a clock time.
@@ -292,7 +292,7 @@ async def test_a_young_baby_gets_a_chain_of_cycles_and_small_steps(client):
     assert facts["feeds_24h"]["value"] == "7" and not facts["feeds_24h"]["outside"]
     assert (facts["feeds_24h"]["common"], facts["feeds_24h"]["range_label"]) == ("8 to 12", "Recommended")
     assert facts["total"]["label"] == "Sleep logged in 24 hours" and facts["total"]["value"] == "8.7 hours"
-    assert any("no fixed day and night yet" in n["text"] and "wake, awake time, sleep" in n["text"] for n in r["notes"])
+    assert any(n["text"].startswith("The plan is one typical day") and "wake, awake time, sleep" in n["text"] for n in r["notes"])
     # The typical day has more sleep than the middle day of the logs, and the plan says so.
     assert any("typical day of this plan has about" in n["text"] and "8.7 hours" in n["text"] for n in r["notes"])
     # With no logs: a chain with lengths that are typical for the age.
@@ -510,8 +510,8 @@ async def test_from_12_weeks_to_4_months_the_logs_decide_between_the_chain_and_n
     night = night_hours(r)
     assert len(night) == 3 and night[1] == max(night) and max(night_hours(r, "nap")) <= 1.25
     note = next(n["text"] for n in r["notes"] if "wake, awake time, sleep" in n["text"])
-    assert note.startswith("Ada's logs do not show a long night yet: the longest sleep of a usual night is about 3 hours.")
-    assert "no fixed day and night" not in note
+    assert note.startswith("Ada's nights are still getting longer: the longest sleep of a usual night is now about 3 hours.")
+    assert "figuring out" not in note
     s, c, cid = await child3(client, birthdate="2026-08-10")  # 14 weeks, and the logs show a night of 10 hours
     for d in range(6, 17):
         day(s, cid, d, bed=(20, 0), naps=((8, 0, 90), (11, 0, 90), (14, 0, 90), (17, 0, 45)))
