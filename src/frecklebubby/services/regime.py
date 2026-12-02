@@ -6,8 +6,13 @@ calculates it; the AI model does not make the times.
    values are used. With fewer days they are mixed with the value for the age; with no logs the plan shows typical
    times for the age (the Liu et al. norms file to 24 months, then the published tables in data/sleep_regime.json).
 2. Then small steps toward best practice. When the logs are outside a recommended range (too little sleep in 24
-   hours; too few feeds for a young baby), the plan moves ONE small step toward the range and says what it changed.
+   hours), the plan moves ONE small step toward the range and says what it changed.
    The next plan starts from the new logs, so the changes are gradual and follow what the family really does.
+3. Feeds. The number of feeds comes from the child's own logs. The plan does not add a feed for a low number of
+   feeds: "at least 8 feeds in 24 hours" is a recommended floor for the first 6 weeks only, and it gives a check
+   text, not a change. The one feed that the plan adds is in a long time at night with no feed, for a baby younger
+   than 4 weeks. Days with many feeds, and feeds close together, are found in the child's own logs (no clock hour
+   and no age in the rule) and give a note.
 
 A baby younger than 12 weeks with no long night gets a chain of cycles from the usual morning wake: wake, feed, awake
 time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that part of the day. (Blocks at
@@ -38,6 +43,14 @@ MIN_ROWS = 3  # nights with the same number of feeds or wakes that are necessary
 RHYTHM_DAYS = 84  # 12 weeks: younger babies get the rhythm view, unless their logs show a long night already
 FEEDS = ("nursing", "bottle")
 FEED_GAP = 45  # minutes: feeds that start closer together count as one feed
+SIDE_GAP = 20  # minutes: the two sides of one feed, for the check of feeds close together
+CLOSE_GAP, CLOSE_RUN = 60, 3  # feeds close together: 3 feed starts or more, each 60 minutes or less after the one
+# before. This is the convention of the app. No research definition with numbers exists.
+NIGHT_LIMIT, NIGHT_LIMIT_DAYS = 300, 28  # the first 4 weeks: no more than about 4 to 5 hours at night with no feed
+MANY_FEEDS = (1.5, 3)  # days with many feeds: 1.5 times the child's usual number, and 3 feeds or more above it
+FEED_NOTE_DAYS = 183  # the notes on days with many feeds and on feeds close together: younger than 6 months
+PARTS = ("night (00:00 to 06:00)", "morning (06:00 to 12:00)", "afternoon (12:00 to 18:00)", "evening (18:00 to 24:00)")
+ASK = "Speak to a midwife, health visitor, doctor or nurse when in doubt."
 LIU = "liu19"
 
 
@@ -104,6 +117,7 @@ class Age:
         self.b = band(self.n, age_days) if self.n else None
         self.pub = published(months)
         self.months = months
+        self.feed: dict | None = None  # the row of the table "feeding" for the age, set in calculate()
         self.used: list[str] = []
 
     def cite(self, key: str) -> None:
@@ -133,7 +147,7 @@ class Age:
 
     def common(self, field: str, key: str | None = None) -> tuple[float, float, str] | None:
         """The range that is common for the age: (low, high, source key)."""
-        row = self.pub.get(field)
+        row = self.feed if field == "feeds_24h" else self.pub.get(field)
         if isinstance(row, dict) and "low" in row:
             return row["low"], row["high"], row.get("range_cite", row["cite"])
         if self.b is not None and (v := self.n["bands"][self.b].get(field)):
@@ -180,33 +194,56 @@ def regime(s: Session, child: Child, tz, now: datetime | None = None) -> dict:
     local = now.astimezone(tz)
     eps, _ = _recent(s, child, tz, now, DAYS + 2)
     origin = datetime.combine(local.date(), datetime.min.time())
-    feeds = [int((t.astimezone(tz).replace(tzinfo=None) - origin).total_seconds() // 60) for t in s.scalars(
-        select(Entry.started_at).where(Entry.child_id == child.id, Entry.type.in_(FEEDS),
-                                       Entry.started_at >= now - timedelta(days=DAYS + 2)).order_by(Entry.started_at))]
+    logged = s.execute(
+        select(Entry.started_at, Entry.type, Entry.data).where(
+            Entry.child_id == child.id, Entry.type.in_(FEEDS),
+            Entry.started_at >= now - timedelta(days=DAYS + 2)).order_by(Entry.started_at)).all()
+    feeds = [int((t.astimezone(tz).replace(tzinfo=None) - origin).total_seconds() // 60) for t, _, _ in logged]
+    # Mostly formula: more than half of the logged feeds are bottles of formula. A bottle with no content logged
+    # does not count: the app does not guess.
+    formula = 2 * sum(1 for _, k, d in logged if k == "bottle" and (d or {}).get("milk_type") == "Formula") > len(logged)
     night0, night1 = (h.hour * 60 + h.minute for h in (hm(child.night_start), hm(child.morning_cutoff)))
     # Sleep training (an option, off by default): the plan takes no step at bedtime; bedtime fading sets bedtime.
     t = training.current(s, child)
     active = t is not None and t.status == "active"
     return calculate(child.name, (local.date() - child.birthdate).days, eps, feeds, local.hour * 60 + local.minute,
                      night0, night1, hold_bedtime=active,
-                     bedtime=t.state.get("bedtime") if active and t.method == "fading" else None)
+                     bedtime=t.state.get("bedtime") if active and t.method == "fading" else None, formula=formula)
+
+
+def _merge(starts: list[int], gap: int) -> list[int]:
+    """Feed starts with the starts that are `gap` minutes or less after the one before left out."""
+    out: list[int] = []
+    for m in starts:
+        if not out or m - out[-1] > gap:
+            out.append(m)
+    return out
+
+
+def _runs(starts: list[float]) -> list[list[float]]:
+    """The groups of feeds close together: CLOSE_RUN starts or more, each CLOSE_GAP minutes or less after the one before."""
+    runs: list[list[float]] = [[]]
+    for m in starts:
+        if runs[-1] and m - runs[-1][-1] > CLOSE_GAP:
+            runs.append([])
+        runs[-1].append(m)
+    return [r for r in runs if len(r) >= CLOSE_RUN]
 
 
 def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[int], now_min: int,
               night0: int = 19 * 60, night1: int = 7 * 60, hold_bedtime: bool = False,
-              bedtime: float | None = None, steps: bool = True) -> dict:
+              bedtime: float | None = None, steps: bool = True, formula: bool = False) -> dict:
     """The plan from plain data, with no database (training/sleep replays it on the research data).
     eps: merged sleep episodes [start, end] in local minutes from today 00:00 (the past is negative), in time order.
     feed_starts: the same clock, in time order. night0, night1: night start and morning start of the profile.
-    steps=False gives the start point only (the child's own pattern), with no step toward best practice."""
+    steps=False gives the start point only (the child's own pattern), with no step toward best practice.
+    formula: the logs show that the child is mostly fed with bottles of formula."""
     months = age_days / 30.4375
     age = Age(age_days, months)
+    age.feed = next((r for r in table()["feeding"]["formula" if formula else "breast"] if age_days < r["max_days"]), None)
     nts = nights(eps, age.n["night_gap_minutes"] if age.n else 70)
     days = [d for d in sleep_days(eps, nts) if d["day"] >= -DAYS]
-    feeds: list[int] = []
-    for m in feed_starts:
-        if not feeds or m - feeds[-1] > FEED_GAP:  # the second side, or a top-up, is the same feed
-            feeds.append(m)
+    feeds = _merge(feed_starts, FEED_GAP)  # the second side, or a top-up, is the same feed
     recs = _nights(eps, nts, feeds, now_min)
     facts: list[dict] = []
     notes: list[dict] = []
@@ -245,7 +282,7 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
                          "cites": []})
 
     # --- feeds: the usual times of the day and of the night, in the same timeline ---------------------------------------
-    feed_rows, feed_count = _feeds(age, feeds, begin, months)
+    feed_rows, feed_count, per_day = _feeds(age, feeds, begin)
     if rhythm:  # the feeds of the chain: each one belongs to a wake or to a sleep
         feed_rows = chain_feeds
     # A young baby: the night of the plan is from the night time of the profile to the morning wake of the chain.
@@ -254,8 +291,10 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     night_feeds = blend([len(r["feeds"]) for r in recs], (age.pub.get("night_feeds") or {}).get("p50")) if not rhythm else \
         blend([sum(1 for f in feeds if d * DAY + night0 <= f < (d + 1) * DAY + night1) for d in range(-DAYS, -1)
                if any(d * DAY <= f < (d + 2) * DAY for f in feeds)], None)
-    if feed_count:
+    if feed_count:  # the common range is a recommendation or one cohort: the fact is never flagged as outside
         fact("feeds_24h", "Feeds in 24 hours", feed_count, "feeds_24h", num, count=True, flag=False)
+        if age.feed and age.feed.get("floor"):
+            facts[-1]["common"] += " (recommended for the first weeks)"
     fact("feeds", "Feeds at night", night_feeds, "night_feeds", num, count=True)
     if not feed_rows and months < 12:
         notes.append({"text": "Log the feeds, and the plan will show their usual times in the day and in the night.",
@@ -276,8 +315,6 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     bands = table()["sleep_bands"]
     b = next(x for x in bands["bands"] if x["min_months"] <= months and (x["max_months"] is None or months < x["max_months"]))
     words = f"{b['rec_low']} to {b['rec_high']} hours"
-    if doubts:
-        feed_count = feed_count and {**feed_count, "basis": "age"}
     if rhythm and own_total is not None and basis != "age":
         # The chain is one typical day. Its sleep can be more than the middle day of the logs: on some days an awake
         # time is much longer, or a sleep is not logged. The steps start from the day that the plan shows.
@@ -341,26 +378,52 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
                               f"move the night sleep. This plan ends the nap {step} minutes earlier. A nap of 2 hours at "
                               f"most, with the child awake by {clock(lim['latest_end'])}, is the usual advice.",
                     "cites": list(lim["cites"])})
-    feeds_age = age.pub.get("feeds_24h")
-    if steps and feeds_age and feed_rows and feed_count and feed_count["basis"] != "age":
-        new = []
-        if feed_count["value"] < feeds_age["low"] and (extra := _extra_feed(blocks, feed_rows) if rhythm else _gap(feed_rows)):
-            new.append(extra)  # one more feed: before a sleep (a young baby), or in the longest time between two feeds
-            nudges.append({"text": f"{name}'s logs show about {num(round(feed_count['value']))} feeds in 24 hours. Young "
-                                   f"babies usually feed {feeds_age['low']} to {feeds_age['high']} times in 24 hours. "
-                                   "This plan adds 1 feed, "
-                                   + ("before a sleep" if rhythm else "in the longest time between two feeds")
-                                   + ". Feed sooner when "
-                                   f"{name} shows signs of hunger.", "cites": [feeds_age["cite"]]})
-        if age_days < 28:  # the first weeks: no more than about 4 hours at night without a feed
-            late = [g for g in _gaps(feed_rows + new) if g[1] - g[0] > 250 and in_night((g[0] + g[1]) / 2)]
-            for a, b in late:
-                new.append(_new_feed((a + b) / 2))
-            if late:
-                nudges.append({"text": "In the first weeks, do not let more than about 4 hours pass at night without a "
-                                       "feed. This plan adds a feed in each longer time at night.",
-                               "cites": [feeds_age["cite"]]})
-        feed_rows += new
+    # --- feeds: checks from the child's own logs -----------------------------------------------------------------------
+    # A low number of feeds gives a check text and no change: no source tells a parent to add one feed. The signs of
+    # enough milk are nappies and weight, not the number of feeds.
+    own_feeds = list(per_day.values())
+    if age.feed and age.feed.get("floor") and own_feeds and median(own_feeds) < age.feed["low"]:
+        nudges.append({
+            "text": f"{name}'s logs show about {num(median(own_feeds))} feeds in 24 hours. At least {age.feed['low']} "
+                    "feeds in 24 hours is a rough guide for the first weeks. The plan does not add a feed. The signs of "
+                    "enough milk are wet nappies (about 6 a day from day 5) and weight gain. Feed sooner when "
+                    f"{name} shows signs of hunger. More than 10% weight loss, or birth weight not back by 3 weeks: "
+                    f"see a health professional. {ASK}",
+            "cites": ["nhs_first_days", *([] if formula else ["aap_breastfeed"]), age.feed["cite"], "nhs_enough_milk",
+                      "nice_ng75"]})
+    if steps and not doubts and own_feeds and age_days < NIGHT_LIMIT_DAYS:
+        # The one feed that the plan adds. It stays in the sleep block: the parent wakes the baby.
+        late = [g for g in _gaps(feed_rows) if g[1] - g[0] > NIGHT_LIMIT and in_night((g[0] + g[1]) / 2)]
+        feed_rows += [{"at": (a + b) / 2, "basis": "own", "wake": True,
+                       "change": f"New in this plan. Wake {name} for this feed if {name} is asleep."} for a, b in late]
+        if late:
+            nudges.append({"text": "In the first weeks, do not let more than about 4 to 5 hours pass at night without a "
+                                   f"feed. This plan adds a feed in each longer time at night. Wake {name} for this "
+                                   f"feed if {name} is asleep.", "cites": ["aap_breastfeed", "aap_formula"]})
+    if age_days < FEED_NOTE_DAYS:
+        # Days with many feeds: the last 2 complete days against the child's own usual number of the days before.
+        last, before = [per_day.get(d, 0) for d in (-1, -2)], [n for d, n in per_day.items() if d < -2]
+        if len(before) >= MIN_ROWS and min(last) >= max(MANY_FEEDS[0] * median(before), median(before) + MANY_FEEDS[1]):
+            notes.append({
+                "text": f"{name}'s logs show about {num(sum(last) / 2)} feeds a day in the last 2 days. The usual number "
+                        f"in the days before is {num(median(before))}. Days with many feeds are common and normal in the "
+                        "first 3 to 4 months. The plan keeps the usual day. Check the wet nappies and the weight. "
+                        + ASK, "cites": ["nhs_cluster", "cdc_feeds"]})
+        # Feeds close together, on half of the days with logged feeds or more.
+        close = [r[0] for r in _runs(_merge(feed_starts, SIDE_GAP)) if -DAYS <= r[0] // DAY < 0]
+        logged = {m // DAY for m in feed_starts if -DAYS <= m // DAY < 0}
+        on = {m // DAY for m in close}
+        if len(logged) >= MIN_ROWS and 2 * len(on) >= len(logged):
+            notes.append({
+                "text": f"On {len(on)} of the {len(logged)} days with logged feeds, {name} had {CLOSE_RUN} feeds or more "
+                        f"close together: each feed started {CLOSE_GAP} minutes or less after the feed before. In "
+                        f"{name}'s logs this is most often in the {PARTS[mode([m % DAY // 360 for m in close])]}. Feeds "
+                        "close together are common in the first weeks and months. The plan shows one feed for each "
+                        + ("cycle of awake time and sleep." if rhythm else "group of feeds close together: the first one."),
+                "cites": ["cdc_feeds"]})
+            if not rhythm:  # the chain of a young baby has one feed for each cycle already
+                later = {m for r in _runs(sorted(f["at"] for f in feed_rows)) for m in r[1:]}
+                feed_rows = [f for f in feed_rows if f["at"] not in later]
 
     night_block = next((x for x in blocks if x["kind"] == "night"), None)
     if bedtime is not None and night_block and not rhythm:
@@ -371,12 +434,13 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
 
     # No feed is in a sleep of the day: a parent cannot do that. A feed that the app placed (typical for the age, or
     # new in this plan) moves to the end of the block. The child's own usual feed time moves to the nearer end of a
-    # nap, and stays as it is in the night block.
+    # nap, and stays as it is in the night block. The feed of the night limit stays in its sleep block: the parent
+    # wakes the baby for it.
     for f in feed_rows:
         f["at"] = q(f["at"])
         for b in blocks:
             at = (f["at"] - b["start"]) % DAY + b["start"]
-            if not b["start"] < at < b["end"]:
+            if not b["start"] < at < b["end"] or f.get("wake"):
                 continue
             if f["basis"] != "own" or f["change"] or rhythm:
                 if rhythm or b["kind"] != "night":
@@ -582,17 +646,6 @@ def _chain_feeds(age: Age, eps, feeds: list[int], blocks: list[dict], wake: int,
     return [row(wake + i * every) for i in range(int(DAY // every))]  # a feed in a sleep moves to the wake after it
 
 
-def _extra_feed(blocks: list[dict], rows: list[dict]) -> dict | None:
-    """A young baby: one more feed before the sleep that ends the longest awake time, if no feed is near it."""
-    for gap, b in sorted(((b["start"] - a, b) for a, b in zip([blocks[-1]["end"] - DAY] + [x["end"] for x in blocks], blocks,
-                                                               strict=False)), key=lambda x: -x[0]):
-        at = b["start"] - GRID
-        if gap >= 90 and all(2 * GRID < (at - r["at"]) % DAY < DAY - 2 * GRID for r in rows):
-            return {**_new_feed(at), "change": "New in this plan: a feed before this sleep. Feed sooner when your baby "
-                                               "shows signs of hunger."}
-    return None
-
-
 def _more_sleep(blocks: list[dict], step: int, rhythm: bool, age: Age, name: str, begin: float,
                 hold_bedtime: bool = False) -> int:
     """Add about `step` minutes of sleep to the plan, in the way that fits the age. Returns the minutes added."""
@@ -631,15 +684,17 @@ def _more_sleep(blocks: list[dict], step: int, rhythm: bool, age: Age, name: str
     return added
 
 
-def _feeds(age: Age, feeds: list[int], begin: float, months: float) -> tuple[list[dict], dict | None]:
-    """The usual feed times of one 24 hours that starts at `begin`, and the number of feeds in 24 hours."""
+def _feeds(age: Age, feeds: list[int], begin: float) -> tuple[list[dict], dict | None, dict[int, int]]:
+    """The usual feed times of one 24 hours that starts at `begin`, the number of feeds in 24 hours, and the number
+    of feeds of each logged day (-1 is the last complete 24 hours)."""
     windows: dict[int, list[float]] = {}
     for f in feeds:
         d = int((f - begin) // DAY)
         if -DAYS <= d < 0:  # complete 24 hours only
             windows.setdefault(d, []).append(f - d * DAY)
     counts = [len(v) for v in windows.values()]
-    feeds_age = age.pub.get("feeds_24h")
+    # The number for the age is for the time with too few logs. From 6 weeks a breastfed baby has none: the logs decide.
+    feeds_age = age.feed if age.feed and "p50" in age.feed else None
     count = blend(counts, feeds_age and feeds_age["p50"])
     if feeds_age:
         age.cite(feeds_age["cite"])
@@ -657,21 +712,12 @@ def _feeds(age: Age, feeds: list[int], begin: float, months: float) -> tuple[lis
     elif feeds_age:  # too few logs, a young baby: the typical number for the age, at the same distance
         k, basis = round(count["value"]), count["basis"]
         times = [begin + 30 + i * (DAY / k) for i in range(k)]
-    return [{"at": t, "basis": basis, "change": None} for t in times], count
+    return [{"at": t, "basis": basis, "change": None} for t in times], count, {d: len(v) for d, v in windows.items()}
 
 
 def _gaps(rows: list[dict]) -> list[tuple[float, float]]:
     at = sorted(r["at"] for r in rows)
     return list(zip(at, at[1:] + [at[0] + DAY], strict=True)) if at else []
-
-
-def _new_feed(at: float) -> dict:
-    return {"at": at, "basis": "own", "change": "New in this plan. Feed sooner when your baby shows signs of hunger."}
-
-
-def _gap(rows: list[dict]) -> dict:
-    a, b = max(_gaps(rows), key=lambda g: g[1] - g[0])
-    return _new_feed((a + b) / 2)
 
 
 def _block_row(b: dict, name: str) -> dict:

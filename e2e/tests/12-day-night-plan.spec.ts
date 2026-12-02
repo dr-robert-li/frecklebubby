@@ -59,7 +59,7 @@ test('10 months with too little sleep: one small step, and the reason', async ({
 	await page.screenshot({ path: `recordings/m2/screens/12-plan-step-full.png`, fullPage: true });
 });
 
-test('a young baby: a chain of cycles from the morning wake, one sleep a little earlier and one new feed', async ({ page, api, family }) => {
+test('a young baby: a chain of cycles from the morning wake, one sleep a little earlier, and a check text for the feeds with no new feed', async ({ page, api, family }) => {
 	await setAge(api, family.childId, 40);
 	await seed(api, family.childId, 8, [['01:30', '03:30'], ['04:00', '06:10'], ['09:00', '10:00'], ['17:00', '18:30'], ['20:00', '22:00']], ['00:30', '03:40', '06:30', '10:30', '14:00', '18:40', '22:10']);
 	await page.goto('/assistant');
@@ -67,14 +67,17 @@ test('a young baby: a chain of cycles from the morning wake, one sleep a little 
 	const plan = page.getByRole('region', { name: 'Day and night plan' });
 	const steps = plan.getByRole('note', { name: 'Steps and checks in this plan' });
 	await expect(steps).toContainText('14 to 17 hours');
-	await expect(steps).toContainText('adds 1 feed');
+	await expect(steps).toContainText('about 7 feeds in 24 hours');
+	await expect(steps).toContainText('At least 8 feeds in 24 hours is a rough guide for the first weeks');
+	await expect(steps).toContainText('The plan does not add a feed');
 	// The logs have nothing between 10:00 and 17:00. The chain goes on with the usual awake time and the usual sleep.
 	await expect(plan.locator('.schedule li.nap, .schedule li.night')).toHaveCount(7);
 	await expect(plan.locator('.schedule li').first()).toContainText('Feed'); // the day starts with the feed at the morning wake
-	await expect(plan.locator('.schedule li.changed')).toHaveCount(2);
+	await expect(plan.locator('.schedule li.changed')).toHaveCount(1); // the sleep. The plan adds no feed.
 	await expect(plan.locator('.schedule li.nap.changed, .schedule li.night.changed')).toContainText('Starts 15 minutes earlier');
-	await expect(plan.locator('.schedule li.feed.changed')).toContainText('a feed before this sleep');
-	await expect(plan.locator('.schedule li.feed')).toHaveCount(8);
+	await expect(plan.locator('.schedule li.feed.changed')).toHaveCount(0);
+	await expect(plan.locator('.schedule li.feed')).toHaveCount(7); // one feed for each cycle of the chain
+	await expect(plan.locator('.facts')).toContainText('8 to 12 (recommended for the first weeks)');
 	await expect(plan).toContainText('no fixed day and night yet');
 	await shot(page, '12-plan-young');
 	await page.screenshot({ path: `recordings/m2/screens/12-plan-young-full.png`, fullPage: true });

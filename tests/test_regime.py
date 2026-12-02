@@ -242,12 +242,18 @@ async def test_a_young_baby_gets_a_chain_of_cycles_and_small_steps(client):
     # The step for more sleep: ONE sleep starts 15 minutes earlier. No new block at a clock time.
     new = [x for x in sleeps if x["change"]]
     assert len(new) == 1 and "Starts 15 minutes earlier" in new[0]["change"]
-    # 7 feeds in the logs are fewer than 8 to 12: ONE new feed, before a sleep.
-    assert [x["change"][:36] for x in feeds if x["change"]] == ["New in this plan: a feed before this"]
+    # 7 feeds in the logs are fewer than the floor of 8 for the first 6 weeks: a check text. The plan adds no feed.
+    assert not any(x["change"] for x in feeds) and len(feeds) == 7
     assert len(r["nudges"]) == 2 and "14 to 17 hours" in r["nudges"][0]["text"]
-    assert "about 7 feeds" in r["nudges"][1]["text"] and all(n["cites"] for n in r["nudges"])
+    text = r["nudges"][1]["text"]
+    assert "about 7 feeds" in text and "At least 8 feeds in 24 hours is a rough guide for the first weeks" in text
+    assert "does not add a feed" in text and "wet nappies (about 6 a day from day 5) and weight gain" in text
+    assert "More than 10% weight loss, or birth weight not back by 3 weeks: see a health professional" in text
+    assert "midwife, health visitor, doctor or nurse" in text and "shows signs of hunger" in text
+    assert len(r["nudges"][1]["cites"]) == 5 and all(n["cites"] for n in r["nudges"])
     facts = {f["key"]: f for f in r["facts"]}
-    assert facts["feeds_24h"]["value"] == "7" and facts["feeds_24h"]["common"] == "8 to 12"
+    assert facts["feeds_24h"]["value"] == "7" and not facts["feeds_24h"]["outside"]
+    assert facts["feeds_24h"]["common"] == "8 to 12 (recommended for the first weeks)"
     assert facts["total"]["label"] == "Sleep logged in 24 hours" and facts["total"]["value"] == "8.7 hours"
     assert any("no fixed day and night yet" in n["text"] and "wake, feed, awake time, sleep" in n["text"] for n in r["notes"])
     # The typical day has more sleep than the middle day of the logs, and the plan says so.
@@ -304,6 +310,106 @@ async def test_night_sleeps_that_move_from_day_to_day_do_not_give_hours_awake_at
     assert night and max(night) <= 75  # at night: feed, and sleep again
     # The logs show a feed at each wake, so each feed of the plan is at a wake: the morning wake, or the end of a sleep.
     assert all(f["time"] in {x["end"] for x in sleeps} for f in feeds if not f["change"]) and len(feeds) >= len(sleeps)
+
+
+async def test_the_floor_of_8_feeds_ends_at_6_weeks_and_the_common_range_follows_the_age_and_the_milk(client):
+    # 7 feeds a day in each case. (birthdate, type, content of the bottle) -> (common range, the check text shows)
+    cases = [
+        ("2026-10-06", "nursing", None, "8 to 12 (recommended for the first weeks)", True),  # 41 days
+        ("2026-10-05", "nursing", None, "4 to 13", False),  # 42 days: the measured range of breastfeed sessions
+        ("2026-05-10", "nursing", None, None, False),  # 190 days: no range from 6 months
+        ("2026-10-18", "bottle", "Formula", "8 to 12 (recommended for the first weeks)", True),  # 29 days
+        ("2026-09-10", "bottle", "Formula", "6 to 8", False),  # 67 days
+        ("2026-05-10", "bottle", "Formula", "4 to 5", False),  # 190 days
+        ("2026-09-10", "bottle", None, "4 to 13", False),  # the content is not logged: the app does not guess formula
+    ]
+    for i, (born, kind, milk, common, check) in enumerate(cases):
+        s, c, cid = await child3(client, birthdate=born, email=f"f{i}@example.com")
+        for d in range(4, 16):
+            for h, m in ((0, 30), (3, 40), (6, 30), (10, 30), (14, 0), (18, 40), (22, 10)):
+                s.add(Entry(child_id=cid, type=kind, started_at=local(d, h, m), ended_at=local(d, h, m + 15),
+                            data={"milk_type": milk} if milk else {}))
+        s.commit()
+        r = regime(s, c, BNE, NOW)
+        fact = {f["key"]: f for f in r["facts"]}["feeds_24h"]
+        assert (fact["value"], fact["common"], fact["outside"]) == ("7", common, False), born
+        assert any("At least 8 feeds in 24 hours is a rough guide" in n["text"] for n in r["nudges"]) == check, born
+        feeds = [x for x in r["schedule"] if x["kind"] == "feed"]
+        assert feeds and len(feeds) <= 7 and not any(x["change"] for x in feeds), born  # no feed is added
+
+
+async def test_in_the_first_4_weeks_a_night_of_more_than_5_hours_with_no_feed_gets_a_feed_in_the_sleep_block(client):
+    async def plan(born, email):
+        s, c, cid = await child3(client, birthdate=born, email=email)
+        for d in range(4, 16):  # a sleep from 23:00 to 05:00, and no feed from 22:40 to 05:10
+            for h, m, length in ((23, 0, 360), (8, 0, 120), (12, 0, 120), (16, 20, 100), (19, 30, 120)):
+                add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
+            for h, m in ((5, 10), (7, 30), (10, 10), (11, 50), (14, 10), (16, 10), (18, 10), (22, 40)):
+                add(s, cid, "nursing", local(d, h, m), local(d, h, m) + timedelta(minutes=10))
+        s.commit()
+        return regime(s, c, BNE, NOW)
+    r = await plan("2026-10-27", "n1@example.com")  # 20 days
+    # The feed is in the middle of the long time, inside the sleep block. No later step moves it or removes it.
+    assert [(x["time"], x["kind"], x["change"]) for x in r["schedule"] if x["kind"] == "feed" and x["change"]] == [
+        ("02:00", "feed", "New in this plan. Wake Ada for this feed if Ada is asleep.")]
+    assert rows(r)[-2:] == [("23:30", "05:00", "night"), ("02:00", None, "feed")]  # the long sleep of the chain
+    assert "about 4 to 5 hours" in r["nudges"][-1]["text"] and "Wake Ada" in r["nudges"][-1]["text"]
+    assert [x["title"] for x in r["sources"] if x["n"] in r["nudges"][-1]["cites"]][0] == "How Often to Breastfeed"
+    # 4.5 hours with no feed (18:10 to 22:40) is not longer than the limit: one new feed only. See above.
+    # The same logs at 28 days: the rule does not apply.
+    r = await plan("2026-10-19", "n2@example.com")
+    assert not any(x["change"] for x in r["schedule"] if x["kind"] == "feed")
+    assert not any("4 to 5 hours pass" in n["text"] for n in r["nudges"])
+
+
+async def test_days_with_many_feeds_give_a_note_and_the_plan_keeps_the_usual_day(client):
+    s, c, cid = await child(client)  # about 5.5 months
+    for d in range(6, 17):
+        day(s, cid, d)
+        for h, m in ((6, 10), (10, 0), (14, 0), (18, 30)):
+            add(s, cid, "bottle", local(d, h, m), local(d, h, m + 10))
+    s.commit()
+    usual = regime(s, c, BNE, NOW)
+    assert not any("feeds a day in the last 2 days" in n["text"] or "close together" in n["text"] for n in usual["notes"])
+    for d in (14, 15):  # the last 2 complete days: 10 feeds, not 6
+        for h, m in ((7, 30), (9, 5), (12, 45), (16, 30)):
+            add(s, cid, "bottle", local(d, h, m), local(d, h, m + 10))
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    note = next(n for n in r["notes"] if "feeds a day in the last 2 days" in n["text"])
+    assert "about 10 feeds a day" in note["text"] and "The usual number in the days before is 6." in note["text"]
+    assert "common and normal in the first 3 to 4 months" in note["text"] and "The plan keeps the usual day" in note["text"]
+    assert "wet nappies and the weight" in note["text"] and "doctor or nurse when in doubt" in note["text"] and note["cites"]
+    assert "spurt" not in note["text"]
+    assert r["schedule"] == usual["schedule"] and r["nudges"] == []  # the typical day did not change
+    assert {f["key"]: f["value"] for f in r["facts"]}["feeds_24h"] == "6"
+
+
+async def test_feeds_close_together_on_half_of_the_days_give_a_note_with_the_part_of_the_day(client):
+    s, c, cid = await child(client)
+    for d in range(6, 17):
+        day(s, cid, d)
+        # 10:00 and 10:15 are the two sides of one feed, so the morning has 2 feed starts: not close together.
+        # The afternoon has 3 feed starts with 50 minutes between them.
+        for h, m in ((6, 10), (10, 0), (10, 15), (10, 55), (16, 0), (16, 50), (17, 40)):
+            add(s, cid, "nursing", local(d, h, m), local(d, h, m) + timedelta(minutes=10))
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    note = next(n for n in r["notes"] if "close together" in n["text"])
+    assert "On 10 of the 11 days with logged feeds, Ada had 3 feeds or more close together" in note["text"]
+    assert "most often in the afternoon (12:00 to 18:00)" in note["text"] and "morning" not in note["text"]
+    assert "one feed for each group of feeds close together: the first one" in note["text"] and note["cites"]
+    assert [x["time"] for x in r["schedule"] if x["kind"] == "feed"] == [
+        "06:15", "10:00", "11:00", "16:00", "23:00", "03:00"]
+    assert {f["key"]: f["value"] for f in r["facts"]}["feeds_24h"] == "8"  # the fact is the logs, not the plan
+    # The same logs for a child of 10 months: no note. The check is for a child younger than 6 months.
+    s, c, cid = await child3(client)
+    for d in range(6, 17):
+        day(s, cid, d)
+        for h, m in ((6, 10), (16, 0), (16, 50), (17, 40)):
+            add(s, cid, "nursing", local(d, h, m), local(d, h, m) + timedelta(minutes=10))
+    s.commit()
+    assert not any("close together" in n["text"] for n in regime(s, c, BNE, NOW)["notes"])
 
 
 async def test_a_young_baby_with_a_long_night_gets_naps_and_a_night(client):

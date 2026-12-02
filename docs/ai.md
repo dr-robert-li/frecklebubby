@@ -61,9 +61,38 @@ calculates the plan. The AI model does not make the times.
   Network).
 - **Number of naps.** The page shows your child's number next to the typical number for the age. The plan takes
   no step toward it: no source recommends a number of naps.
-- **Feeds for a young baby.** When the logs of a baby younger than 3 months show fewer than 8 feeds in 24 hours,
-  the plan adds 1 feed: before the sleep that ends the longest awake time. In the first 4 weeks it also adds a feed when more
-  than about 4 hours pass at night.
+- **The number of feeds comes from your child's own logs.** The plan does not add a feed when the number is low.
+  No source tells a parent to add one feed.
+- **At least 8 feeds in 24 hours** is a recommended floor for the first weeks only (NHS, AAP, CDC). It is not a
+  measured value. The app applies it to a baby younger than 6 weeks. When the logs of such a baby show fewer than
+  8 feeds, the page shows a check text and the plan does not change. The text gives the signs of enough milk: wet
+  nappies (about 6 a day from day 5) and weight gain. It says to feed sooner when the baby shows signs of hunger,
+  and to speak to a midwife, health visitor, doctor or nurse when in doubt. It also gives this line: more than 10%
+  weight loss, or birth weight not back by 3 weeks: see a health professional (NICE NG75).
+- **Feeds in 24 hours, the common range.** Younger than 6 weeks: 8 to 12, with the label "recommended for the
+  first weeks". From 6 weeks to 6 months: 4 to 13, the measured range of breastfeed sessions (Kent et al. 2006,
+  71 babies, mean 7.9). One session is one feed: the two breasts count as one. From 6 months the page shows no
+  range. The page does not mark your child's number as outside this range.
+- **Formula.** When more than half of the logged feeds are bottles with the content "Formula", the range is: 8 to
+  12 in the first month, 6 to 8 from 1 month, and 4 to 5 at 6 months (CDC and AAP). The floor of 8 then ends at 1
+  month. A bottle with no content logged does not count as formula: the app does not guess.
+- **A long time at night with no feed, in the first 4 weeks.** When the usual feeds of a baby younger than 4 weeks
+  have more than 5 hours between them at night, the plan adds a feed in the middle of that time. This is the only
+  feed that the plan adds. The feed stays in the sleep block, with the text to wake the baby. The sources say
+  about 4 to 5 hours (AAP).
+- **Days with many feeds.** When each of the last 2 complete days has 1.5 times the usual number of feeds or more,
+  and 3 feeds or more above it, the page shows a note. The usual number is the middle value of the days before.
+  The plan keeps the usual day. The rule uses only your child's logs: it has no clock hour and no age, and the
+  app does not name a cause. Only for a child younger than 6 months.
+- **Feeds close together.** The rule of the app: 3 feed starts or more, each 60 minutes or less after the one
+  before. Two starts that are 20 minutes or less apart are the two sides of one feed. This definition is the
+  convention of the app. It is not a research definition: the guidance has no definition with numbers. When the
+  logs show this on half of the days with logged feeds or more, the page shows a note. The note says in which part
+  of the day it most often is in your child's logs. The plan of a young baby (the chain of cycles) shows one feed
+  for each cycle. For a child with naps and a night, the plan shows one feed for each such group: the first one.
+  Only for a child younger than 6 months.
+- **Night feeds have no end age.** The plan has no rule that ends the night feeds at an age. The logs give the
+  number.
 - **A baby younger than 12 weeks** has no fixed day and night yet. The plan is one typical day as a chain of
   cycles from the baby's usual morning wake: wake, feed, awake time, sleep, and again, for 24 hours. Each length
   is the baby's own middle value for that part of the day (the 24 hours are in 4 parts of 6 hours). The feeds go
@@ -99,7 +128,13 @@ Where the numbers for the age come from (the app stores the numbers and a link, 
 | Bedtime and wake time from 2 years, with limits | Blair et al. 2012, Sleep 35:353-360 |
 | Naps and night sleep from 2 years | Iglowstein et al. 2003, Pediatrics 111:302-307; Staton et al. 2020, Sleep Medicine Reviews 50:101247 |
 | Sleep in 24 hours: recommended, may be appropriate, not recommended (the steps use these) | National Sleep Foundation 2015 (Hirshkowitz et al.), Table 2 |
-| Feeds in 24 hours for a young baby | CDC, How Much and How Often to Breastfeed |
+| At least 8 feeds in 24 hours, in the first weeks | NHS, Breastfeeding: the first few days; CDC, How Much and How Often to Breastfeed; AAP (HealthyChildren.org), How Often to Breastfeed |
+| Feeds in 24 hours from 6 weeks to 6 months | Kent et al. 2006, Pediatrics 117:e387-e395 |
+| Feeds in 24 hours with formula | CDC, How Much and How Often to Feed Infant Formula |
+| About 4 to 5 hours at night with no feed, in the first weeks | AAP (HealthyChildren.org), How Often to Breastfeed; Amount and Schedule of Baby Formula Feedings |
+| Wet nappies as a sign of enough milk | NHS, Breastfeeding: is my baby getting enough milk? |
+| Weight loss of more than 10%, and birth weight back by 3 weeks | NICE guideline NG75, Faltering growth, 2017 |
+| Days with many feeds, and feeds close together | NHS (Best Start in Life), Cluster feeding; CDC, How Much and How Often to Breastfeed |
 
 No published numbers exist for these, so only your child's own logs decide them: wake windows from 2 years, the
 number of night feeds before 6 months, the time to stop a night feed, and the time to drop a nap. Night wakes

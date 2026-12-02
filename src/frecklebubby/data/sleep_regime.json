@@ -120,6 +120,48 @@
       "publisher": "Raising Children Network (Australia)",
       "url": "https://raisingchildren.net.au/toddlers/sleep/understanding-sleep/toddler-sleep",
       "year": null
+    },
+    "aap_breastfeed": {
+      "title": "How Often to Breastfeed",
+      "publisher": "American Academy of Pediatrics (HealthyChildren.org)",
+      "url": "https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-Often-to-Breastfeed.aspx",
+      "year": 2015
+    },
+    "cdc_formula": {
+      "title": "How Much and How Often to Feed Infant Formula",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/how-much-and-how-often.html",
+      "year": null
+    },
+    "nhs_first_days": {
+      "title": "Breastfeeding: the first few days",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding/the-first-few-days/",
+      "year": null
+    },
+    "nhs_enough_milk": {
+      "title": "Breastfeeding: is my baby getting enough milk?",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-problems/enough-milk/",
+      "year": null
+    },
+    "nhs_cluster": {
+      "title": "Cluster feeding",
+      "publisher": "NHS (Best Start in Life)",
+      "url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-your-baby/cluster-feeding/",
+      "year": null
+    },
+    "nice_ng75": {
+      "title": "Faltering growth: recognition and management of faltering growth in children (NICE guideline NG75)",
+      "publisher": "National Institute for Health and Care Excellence (NICE)",
+      "url": "https://www.nice.org.uk/guidance/ng75/chapter/Recommendations",
+      "year": 2017
+    },
+    "kent06": {
+      "title": "Volume and frequency of breastfeedings and fat content of breast milk throughout the day (Kent JC, et al. Pediatrics 2006;117:e387-e395)",
+      "publisher": "Pediatrics",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16510619/",
+      "year": 2006
     }
   },
   "bands": [
@@ -149,13 +191,6 @@
         "sd": 108,
         "cite": "sadeh09"
       },
-      "feeds_24h": {
-        "p50": 10,
-        "low": 8,
-        "high": 12,
-        "range": "the usual number for a newborn",
-        "cite": "cdc_feeds"
-      },
       "notes": [
         {
           "text": "A young baby has no fixed day and night rhythm yet. The rhythm starts at about 8 to 9 weeks and gets clearer at about 15 weeks. The times in this plan are a guide, not a target.",
@@ -164,9 +199,11 @@
           ]
         },
         {
-          "text": "Newborns feed 8 to 12 times in 24 hours, also at night. In the first weeks, do not let more than about 4 hours pass at night without a feed. Wake the baby if necessary.",
+          "text": "In the first weeks, at least 8 feeds in 24 hours is a rough guide, also at night. After the first weeks, the number of feeds is very different from baby to baby. In the first weeks, do not let more than about 4 to 5 hours pass at night without a feed. Wake the baby if necessary.",
           "cites": [
-            "cdc_feeds"
+            "nhs_first_days",
+            "cdc_feeds",
+            "aap_breastfeed"
           ]
         },
         {
@@ -561,6 +598,49 @@
     "cites": [
       "thorpe15",
       "rcn_naps"
+    ]
+  },
+  "feeding": {
+    "about": "Feeds in 24 hours, by age in days (a row applies below max_days). One feed is one session: the two breasts count as one feed. floor: low is a recommended floor for the first weeks, not a measured value; the owner of the app set its end at 6 weeks. p50: the number that the plan uses when no feeds are logged. The row from 6 weeks to 6 months is the measured range of breastfeed sessions (Kent 2006, n = 71, mean 7.9). The range 6 to 18 of that paper counts each breast, so the app does not use it. formula: for a child whose logged feeds are mostly bottles of formula (CDC and AAP).",
+    "breast": [
+      {
+        "max_days": 42,
+        "floor": true,
+        "p50": 10,
+        "low": 8,
+        "high": 12,
+        "cite": "cdc_feeds"
+      },
+      {
+        "max_days": 183,
+        "low": 4,
+        "high": 13,
+        "cite": "kent06"
+      }
+    ],
+    "formula": [
+      {
+        "max_days": 30,
+        "floor": true,
+        "p50": 10,
+        "low": 8,
+        "high": 12,
+        "cite": "cdc_formula"
+      },
+      {
+        "max_days": 183,
+        "p50": 7,
+        "low": 6,
+        "high": 8,
+        "cite": "cdc_formula"
+      },
+      {
+        "max_days": 214,
+        "p50": 5,
+        "low": 4,
+        "high": 5,
+        "cite": "cdc_formula"
+      }
     ]
   }
 }
