@@ -2,7 +2,7 @@
 title: "Your baby's weight and height"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/babys-development/height-weight-and-reviews/baby-height-and-weight/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2023
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

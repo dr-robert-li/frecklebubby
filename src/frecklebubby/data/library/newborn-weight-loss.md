@@ -24,7 +24,7 @@ These are rules for health professionals, not for parents to apply at home. The 
 ## After 3 weeks: weight gain
 
 The NHS says babies usually gain weight fastest in the first 6 months, and that growth then slows as they become toddlers (see the file nhs-baby-weight-height).
-Frecklebubby found no NHS, CDC or WHO parent page that gives the age of "growth spurts". The NHS says growth spurts, teething and illness can affect sleep, and a baby may cluster feed for a few days during a growth spurt.
+Frecklebubby found no NHS, CDC or WHO parent page that gives the age of "growth spurts". The NHS says growth spurts, teething and illnesses can affect how a baby sleeps (see the file nhs-helping-baby-sleep). The ages that parent guides often name for growth spurts are not found in studies (see the file feeding-frequency-cluster-growth-spurts).
 
 ## Strength of the evidence
 

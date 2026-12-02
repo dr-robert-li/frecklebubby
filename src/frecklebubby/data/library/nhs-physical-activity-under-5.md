@@ -2,7 +2,7 @@
 title: "Physical activity guidelines for children (under 5 years)"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-children-under-five-years/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2025
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

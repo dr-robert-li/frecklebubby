@@ -261,12 +261,30 @@ extra, the app says "Sound analysis is not installed on this server." and the re
 
 The assistant answers from these sources and shows each source it used:
 
-- **Built-in library** (`src/frecklebubby/data/library/`): pages from the NHS and the CDC.
-  - NHS pages: Contains public sector information licensed under the Open Government Licence v3.0.
+- **Built-in library** (`src/frecklebubby/data/library/`): pages from the NHS and the CDC, and the app's own
+  summaries of other sources. Each file gives its licence in the field `licence`, and the app shows that field
+  with the source.
+  - NHS pages (the main website, `www.nhs.uk`): Contains public sector information licensed under the Open
+    Government Licence v3.0. The files are extracts that the app keeps. They are not the current text of the NHS
+    website. A file with a changed layout says "Adapted by Frecklebubby". The NHS does not endorse Frecklebubby.
+  - NHS Best Start in Life (`www.nhs.uk/best-start-in-life`, before "Start for Life"): all rights reserved. This
+    site is not under the Open Government Licence. The library does not copy these pages. The files
+    `nhs-best-start-summary` and `toilet-training-ages` give the facts in the app's own words and name the page.
+    Only a short extract in quotation marks is the text of a page.
   - CDC pages: Material developed by CDC. Public domain; reference does not imply endorsement by CDC or the U.S.
-    Government. Available free at cdc.gov.
+    Government. Available free at cdc.gov. The CDC does not permit a change to the substance of its text. Thus a
+    file with the publisher "CDC" holds extracts of the CDC text. A summary of a CDC page has the publisher "Frecklebubby" and
+    says that it is the app's own summary.
   - CDC "Learn the Signs. Act Early." milestone checklists (public domain), with the same notice.
-  - The app changed gendered pronouns for the child to they, them and their in this text. It made no other change.
+  - The app changed gendered pronouns for the child to they, them and their in the CDC text. It made no other
+    change.
+  - Own summaries (publisher "Frecklebubby (own summary of ...)"): the facts of studies and of guidance from
+    bodies such as NICE, the AAP, the WHO and the AASM, in the app's own words. The text of these sources is not
+    copied. Each file names its sources and has a part "Strength of the evidence". Two of these files are
+    `feeding-frequency-cluster-growth-spurts` (frequent feeding, cluster feeding and growth spurts) and
+    `sleep-by-age-naps-night` (sleep by age, naps and the night from birth to 5 years).
+  - USDA WIC pages: the terms are not verified. The library holds no WIC text.
+  - A test (`tests/test_library_m13.py`) checks the licence wording of each file.
 - **Trusted sources (links only)**: for example Raising Children Network, Red Nose, healthdirect, AAP and
   well-known sleep books. Frecklebubby stores only the title and the link, not their text.
 - **WHO growth data** (`src/frecklebubby/data/growth/`): WHO Child Growth Standards, World Health Organization,
