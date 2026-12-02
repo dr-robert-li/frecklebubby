@@ -115,16 +115,23 @@
       "url": "https://doi.org/10.1136/archdischild-2014-307241",
       "year": 2015
     },
-    "rcn_naps": {
-      "title": "Toddler sleep: what to expect",
-      "publisher": "Raising Children Network (Australia)",
-      "url": "https://raisingchildren.net.au/toddlers/sleep/understanding-sleep/toddler-sleep",
-      "year": null
+    "paruthi16": {
+      "title": "Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine (Paruthi S, et al. J Clin Sleep Med 2016;12:785-786)",
+      "publisher": "Journal of Clinical Sleep Medicine",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4877308/",
+      "year": 2016
+    },
+    "lassonde16": {
+      "title": "Sleep physiology in toddlers: effects of missing a nap on subsequent night sleep (Lassonde JM, et al. Neurobiol Sleep Circadian Rhythms 2016;1:19-26)",
+      "publisher": "Neurobiology of Sleep and Circadian Rhythms",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5087974/",
+      "year": 2016
     }
   },
   "bands": [
     {
       "key": "0-3",
+      "naps": 3,
       "min_months": 0,
       "max_months": 3,
       "label": "birth to 3 months",
@@ -179,6 +186,7 @@
     },
     {
       "key": "3-6",
+      "naps": 3,
       "min_months": 3,
       "max_months": 6,
       "label": "3 to 6 months",
@@ -220,6 +228,7 @@
     },
     {
       "key": "6-12",
+      "naps": 2,
       "min_months": 6,
       "max_months": 12,
       "label": "6 to 12 months",
@@ -354,6 +363,9 @@
       "nap_minutes": {
         "mean": 108,
         "sd": 30,
+        "low": 60,
+        "high": 120,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -416,6 +428,9 @@
       "nap_minutes": {
         "mean": 102,
         "sd": 24,
+        "low": 60,
+        "high": 120,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -478,6 +493,9 @@
       "nap_minutes": {
         "mean": 90,
         "sd": 24,
+        "low": 60,
+        "high": 90,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -498,7 +516,7 @@
       },
       "notes": [
         {
-          "text": "Most children of this age do not nap: about 8 in 10 have stopped by 4 to 5 years. Some still nap on some days.",
+          "text": "About 1 in 5 children still naps between 4 and 5 years. The differences between countries are large.",
           "cites": [
             "staton20"
           ]
@@ -513,7 +531,7 @@
     }
   ],
   "sleep_bands": {
-    "about": "Hours of sleep in 24 hours, National Sleep Foundation 2015, Table 2. rec = recommended; ok = may be appropriate (the expert panel did not agree); outside ok = not recommended.",
+    "about": "Hours of sleep in 24 hours, with any nap counted. rec = recommended; ok = may be appropriate (the expert panel did not agree); outside ok = not recommended. National Sleep Foundation 2015, Table 2, with one difference: at 4 to 11 months the recommended range is 12 to 16 hours (American Academy of Sleep Medicine 2016, and WHO 2019), so that band has its own cites.",
     "cite": "nsf15",
     "bands": [
       {
@@ -529,8 +547,12 @@
         "max_months": 12,
         "ok_low": 10,
         "rec_low": 12,
-        "rec_high": 15,
-        "ok_high": 18
+        "rec_high": 16,
+        "ok_high": 18,
+        "cites": [
+          "paruthi16",
+          "nsf15"
+        ]
       },
       {
         "min_months": 12,
@@ -551,16 +573,14 @@
     ]
   },
   "nap_limit": {
-    "about": "From about 2 years, when the night sleep suffers: a nap of 2 hours at most, awake by 15:00.",
+    "about": "The app's own trigger for one check in the plan. It is not a research finding and not advice. From from_months: the nap is longer than max_minutes or ends after latest_end, and the night (bedtime to wake time) starts after late_night_start or is shorter than short_night. The plan then shows a note. It does not change the nap. Thorpe 2015 gives the direction only: no limit for the length and no clock time.",
     "from_months": 24,
     "max_minutes": 120,
     "latest_end": 900,
     "late_night_start": 1230,
     "short_night": 600,
-    "step": 15,
     "cites": [
-      "thorpe15",
-      "rcn_naps"
+      "thorpe15"
     ]
   }
 }

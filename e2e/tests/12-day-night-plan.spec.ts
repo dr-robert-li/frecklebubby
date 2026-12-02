@@ -49,7 +49,7 @@ test('10 months with too little sleep: one small step, and the reason', async ({
 	const plan = page.getByRole('region', { name: 'Day and night plan' });
 	const steps = plan.getByRole('note', { name: 'Steps and checks in this plan' });
 	await expect(steps).toContainText('about 10.5 hours of sleep in 24 hours');
-	await expect(steps).toContainText('12 to 15 hours');
+	await expect(steps).toContainText('12 to 16 hours');
 	await expect(steps).toContainText('adds about 15 minutes');
 	const night = plan.locator('.schedule li.night');
 	await expect(night).toContainText('20:45');
