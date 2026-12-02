@@ -18,7 +18,7 @@ from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -395,14 +395,16 @@ def _store(child_id: int, user_id: int, tracker: str, rows: list, now: datetime,
     """Upsert the rows of one tracker. Re-import writes Huckleberry values over local changes; it never deletes."""
     with SessionLocal() as s:
         for hist in rows:
-            ext = f"hb:{tracker}:{hist.id}"
+            # Huckleberry moves a row into a container after some days: the id changes from "row" to "container/row"
+            ext = f"hb:{tracker}:{hist.id.rsplit('/', 1)[-1]}"
             try:
                 e = map_row(tracker, hist.data)
                 data = check(e, now)
             except (Skip, ValueError, OverflowError, OSError, TypeError, AttributeError) as err:
                 _skip(progress, f"{LABELS[tracker]} {hist.id}: {err or type(err).__name__}")
                 continue
-            entry = s.scalar(select(Entry).where(Entry.external_id == ext))
+            entry = s.scalars(select(Entry).where(or_(
+                Entry.external_id == ext, Entry.external_id.like(f"hb:{tracker}:%/{ext.rsplit(':', 1)[-1]}")))).first()
             if entry is None:
                 entry = Entry(child_id=child_id, external_id=ext, source="import", created_by=user_id)
                 s.add(entry)

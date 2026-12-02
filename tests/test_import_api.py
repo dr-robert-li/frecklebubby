@@ -104,8 +104,14 @@ async def test_import_and_reimport(client, hb):
     rows = {e.external_id: e for e in imported_entries()}
     assert len(rows) == 61
     assert rows[f"hb:feed:{bottle.id}"].data["amount_ml"] == 150.0
-    assert "hb:diaper:batchdoc/row7" in rows
+    assert "hb:diaper:row7" in rows
     assert "hb:activities:fake-leo-act0" in rows
+
+    # Huckleberry moves a row into a container: the id changes, the entry stays one entry.
+    bottle.id = f"batchdoc/{bottle.id}"
+    await run_import(client, h)
+    assert len(imported_entries()) == 61
+    bottle.id = bottle.id.split("/")[1]
 
 
 async def test_import_into_a_child_you_have(client, hb, monkeypatch):
