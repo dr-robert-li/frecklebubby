@@ -6,6 +6,40 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-02
+
+The feeding rules of the day and night plan now follow a review of the full papers. Consensus documents and
+reviews count more than one small study.
+
+### Changed
+
+- The plan does not add a feed when the logs show a low number of feeds. The number of feeds comes from your
+  child's own logs. No source tells a parent to add one feed.
+- "At least 8 feeds in 24 hours" is a recommended floor for the first weeks only (NHS, AAP, CDC). The app applies
+  it to a baby younger than 6 weeks. It was 3 months. When the logs show fewer than 8 feeds, the page shows a check
+  text and the plan does not change. The text gives the signs of enough milk (wet nappies and weight gain) and
+  says when to see a health professional.
+- The common range for "Feeds in 24 hours" follows the age. Younger than 6 weeks: 8 to 12, with the label
+  "recommended for the first weeks". From 6 weeks to 6 months: 4 to 13, the measured range of breastfeed sessions
+  (Kent et al. 2006). From 6 months: no range.
+- When most logged feeds are bottles of formula, the range is 8 to 12 in the first month, 6 to 8 from 1 month, and
+  4 to 5 at 6 months (CDC and AAP).
+- The limit at night with no feed, for a baby younger than 4 weeks, is now "about 4 to 5 hours" (5 hours in the
+  calculation). The source is the AAP, not the CDC page.
+- A new note when the last 2 days have many more feeds than your child's usual number. The plan keeps the usual
+  day. The app names no cause and uses no age calendar: the ages of "growth spurts" are not found in studies.
+- A new note when the logs often show 3 or more feeds close together (60 minutes or less between the starts; this
+  is the app's own rule, not a research definition). The note says in which part of the day this usually is in
+  your child's logs. The plan of a child with naps and a night then shows the first feed of each such group. Both
+  notes are only for a child younger than 6 months.
+- New sources in the plan: AAP, NICE guideline NG75, Kent et al. 2006, CDC (infant formula) and three NHS pages.
+
+### Fixed
+
+- The feed that the plan adds in a long time at night (first 4 weeks) is now in the plan of a young baby. Before,
+  a later step moved it to the end of the sleep. The row says to wake the baby for this feed.
+- The range "8 to 12 feeds" showed for all babies from birth to 3 months. It now shows only in the first 6 weeks.
+
 ## [0.10.1] - 2026-12-02
 
 ### Changed
