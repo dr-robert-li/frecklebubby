@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from frecklebubby.models import Entry
 from frecklebubby.services.children import get_child
-from frecklebubby.services.regime import blend, pct, published, regime
+from frecklebubby.services.regime import blend, pct, published, regime, table
 
 from .conftest import ctx_for, make_family
 
@@ -266,7 +266,7 @@ def chain(r):
 async def test_a_young_baby_gets_a_chain_of_cycles_and_small_steps(client):
     s, c, cid = await child(client, birthdate="2026-10-07")  # 40 days: no fixed day and night yet
     for d in range(4, 16):  # 8.7 hours of sleep and 7 feeds are logged; nothing between 10:00 and 17:00
-        for h, m, length in ((1, 30, 120), (4, 0, 130), (9, 0, 60), (17, 0, 90), (20, 0, 120)):
+        for h, m, length in ((1, 20, 130), (4, 0, 130), (9, 0, 60), (17, 0, 90), (20, 0, 110)):
             add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
         for h, m in ((0, 30), (3, 40), (6, 30), (10, 30), (14, 0), (18, 40), (22, 10)):
             add(s, cid, "nursing", local(d, h, m), local(d, h, m + 15))
@@ -459,6 +459,104 @@ async def test_a_young_baby_with_a_long_night_gets_naps_and_a_night(client):
     r = regime(s, c, BNE, NOW)
     assert r["mode"] == "clock" and rows(r, feeds=False)[0] == ("08:00", "09:30", "nap")
     assert rows(r, feeds=False)[-1][2] == "night"
+
+
+def night_hours(r, kind="night"):
+    """The lengths of the night sleeps of a plan (or of the naps), in hours."""
+    mins = lambda x: int(x[:2]) * 60 + int(x[3:])  # noqa: E731
+    return [(mins(x["end"]) - mins(x["time"])) % 1440 / 60 for x in r["schedule"] if x["kind"] == kind]
+
+
+async def test_the_longest_night_sleep_of_the_chain_is_at_its_usual_position_in_the_logs(client):
+    s, c, cid = await child(client, birthdate="2026-10-07")  # 40 days
+    for d in range(4, 16):  # 4 night sleeps: the second one is 2 hours 40 minutes, the others are 2 hours
+        for h, m, length in ((1, 30, 120), (4, 0, 120), (8, 0, 60), (11, 0, 75), (14, 0, 60), (17, 0, 45), (19, 30, 120),
+                             (22, 15, 160)):
+            add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    assert r["mode"] == "rhythm" and r["basis"] == "own" and r["confidence"] == "normal"
+    sleeps, _ = chain(r)
+    night = night_hours(r)
+    assert len(night) == 4 and night[1] == max(night) and night[1] >= 2.5 and max(night[:1] + night[2:]) <= 2.25
+    assert max(night_hours(r, "nap")) <= night[1] - 1  # clearly longer than each sleep of the day
+    assert sleeps[-1]["end"] == "06:00"  # the chain ends at the morning wake
+    fact = {f["key"]: f for f in r["facts"]}["longest"]
+    assert (fact["value"], fact["basis"], fact["common"], fact["outside"]) == ("2.7 hours", "own", "3.2 hours to 6.8 hours", False)
+    assert any("the longest sleep is at the position that it most often has in Ada's logs" in n["text"] for n in r["notes"])
+    assert not any("first sleep of the night" in n["text"] for n in r["notes"])
+
+
+async def test_with_few_logs_the_first_night_sleep_is_the_long_one_from_30_days_and_no_sleep_is_long_before(client):
+    s, c, _ = await child(client, birthdate="2026-10-12")  # 35 days, no logs
+    r = regime(s, c, BNE, NOW)
+    assert r["mode"] == "rhythm" and r["basis"] == "age"
+    chain(r)
+    night = night_hours(r)
+    assert night[0] >= 4.5 and max(night[1:]) <= 2  # the published value for the age, then sleeps as in the day
+    fact = {f["key"]: f for f in r["facts"]}["longest"]  # the value for the age shows with its range
+    assert (fact["value"], fact["basis"], fact["common"]) == ("5 hours", "age", "3.2 hours to 6.8 hours")
+    assert any(x["title"].startswith("Sleep and sleep ecology") for x in r["sources"])  # Sadeh 2009
+    note = next(n["text"] for n in r["notes"] if "first sleep of the night" in n["text"])
+    assert "This is a start point, not a rule." in note
+    s, c, _ = await child3(client, birthdate="2026-11-02")  # 14 days, no logs: no long sleep by rule
+    r = regime(s, c, BNE, NOW)
+    assert r["mode"] == "rhythm"
+    chain(r)
+    night = night_hours(r)
+    assert len(night) >= 3 and max(night) - min(night) <= 0.25
+    assert "longest" not in {f["key"] for f in r["facts"]}
+    assert not any("first sleep of the night" in n["text"] for n in r["notes"])
+
+
+async def test_from_12_weeks_to_4_months_the_logs_decide_between_the_chain_and_naps_with_a_night(client):
+    s, c, cid = await child(client, birthdate="2026-08-10")  # 14 weeks. The night has 3 sleeps of 3 hours or less
+    for d in range(4, 16):
+        for h, m, length in ((2, 45, 180), (8, 0, 60), (11, 0, 75), (14, 30, 60), (17, 0, 30), (19, 30, 150), (23, 0, 180)):
+            add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    assert r["mode"] == "rhythm" and r["basis"] == "own"
+    chain(r)
+    night = night_hours(r)
+    assert len(night) == 3 and night[1] == max(night) and max(night_hours(r, "nap")) <= 1.25
+    note = next(n["text"] for n in r["notes"] if "wake, feed, awake time, sleep" in n["text"])
+    assert note.startswith("Ada's logs do not show a long night yet: the longest sleep of a usual night is about 3 hours.")
+    assert "no fixed day and night" not in note
+    s, c, cid = await child3(client, birthdate="2026-08-10")  # 14 weeks, and the logs show a night of 10 hours
+    for d in range(6, 17):
+        day(s, cid, d, bed=(20, 0), naps=((8, 0, 90), (11, 0, 90), (14, 0, 90), (17, 0, 45)))
+    s.commit()
+    r = regime(s, c, BNE, NOW)
+    assert r["mode"] == "clock" and rows(r, feeds=False)[-1] == ("20:00", "06:00", "night")
+    # 14 weeks with no logs: naps and a night. (Younger than 12 weeks with no logs: the chain, see above.)
+    s, c, _ = await child3(client, birthdate="2026-08-10", email="d@example.com")
+    assert regime(s, c, BNE, NOW)["mode"] == "clock"
+    # 4 months and the same broken nights: naps and a night. From this age the plan has a set day and night.
+    s, c, cid = await child3(client, birthdate="2026-07-10", email="e@example.com")
+    for d in range(4, 16):
+        for h, m, length in ((2, 45, 180), (8, 0, 60), (11, 0, 75), (14, 30, 60), (17, 0, 30), (19, 30, 150), (23, 0, 180)):
+            add(s, cid, "sleep", local(d, h, m), local(d, h, m) + timedelta(minutes=length))
+    s.commit()
+    assert regime(s, c, BNE, NOW)["mode"] == "clock"
+
+
+async def test_the_values_for_the_age_of_the_longest_sleep_and_the_night_wakes_show_with_a_range(client):
+    # No logs. (birthdate) -> (longest sleep with no waking, its range, wakes at night, their range)
+    cases = [("2026-06-01", "7.1 hours", "4.6 hours to 9.5 hours", "1", "0 to 3"),  # 5.5 months
+             ("2026-01-10", "7.8 hours", "5.2 hours to 10.6 hours", "1", "0 to 3")]  # 10 months
+    for i, (born, longest, long_range, wakes, wake_range) in enumerate(cases):
+        s, c, _ = await child3(client, birthdate=born, email=f"w{i}@example.com")
+        r = regime(s, c, BNE, NOW)
+        facts = {f["key"]: f for f in r["facts"]}
+        assert (facts["longest"]["value"], facts["longest"]["common"]) == (longest, long_range), born
+        assert (facts["wakes"]["value"], facts["wakes"]["common"]) == (wakes, wake_range), born
+        titles = [x["title"] for x in r["sources"]]
+        assert any(t.startswith("Normal sleep patterns in infants and children") for t in titles), born  # Galland 2012
+        assert any(t.startswith("Sleep and sleep ecology") for t in titles), born  # Sadeh 2009
+        assert not any("Finnish" in n["text"] or "birth cohorts" in t for n in r["notes"] for t in titles), born
+    # The norms file is this project's own calculation, and the source row says so.
+    assert table()["sources"]["liu19"]["title"].startswith("This project's own calculation from the app logs of Liu et al.")
 
 
 async def test_logs_that_fit_no_known_pattern_give_a_rough_guide_and_no_steps(client):

@@ -117,13 +117,36 @@ calculates the plan. The AI model does not make the times.
   Only for a child younger than 6 months.
 - **Night feeds have no end age.** The plan has no rule that ends the night feeds at an age. The logs give the
   number.
-- **A baby younger than 12 weeks** has no fixed day and night yet. The plan is one typical day as a chain of
-  cycles from the baby's usual morning wake: wake, feed, awake time, sleep, and again, for 24 hours. Each length
-  is the baby's own middle value for that part of the day (the 24 hours are in 4 parts of 6 hours). The feeds go
-  where the logs show them: after a wake, before a sleep, or at the baby's usual time between two feeds. When the
-  day of the plan has too little sleep, one sleep (or two, for a large step) starts 15 minutes earlier. A young
-  baby whose logs show a night of 8 hours or more, with one sleep of 5 hours or more in it, gets naps and a night
-  block.
+- **A baby younger than 4 months: the logs decide between two plan types.** The first type is one typical day as
+  a chain of cycles from the baby's usual morning wake: wake, feed, awake time, sleep, and again, for 24 hours.
+  Each length is the baby's own middle value for that part of the day (the 24 hours are in 4 parts of 6 hours).
+  The feeds go where the logs show them: after a wake, before a sleep, or at the baby's usual time between two
+  feeds. When the day of the plan has too little sleep, one sleep (or two, for a large step) starts 15 minutes
+  earlier. The second type is naps and a night block. A baby gets it when the logs show a long night: a night of
+  8 hours or more, with one sleep of 5 hours or more in it. With too few nights in the logs (fewer than 3), a
+  baby younger than 12 weeks gets the chain, and an older baby gets naps and a night block. From 4 months (122
+  days) each child gets naps and a night block. The note of the chain says what the logs show for a baby of 12
+  weeks or more. The stages come from the research: no separate night before about 10 to 12 weeks, and a set day
+  and night from 4 months.
+- **The night sleeps of the chain have their length by position.** The app looks at the complete nights of the
+  logs that have 2 night sleeps or more. It finds the longest sleep of each night: its usual length (the middle
+  value) and its usual position (the most common one: first, second, and so on). In the plan, the night sleep at
+  that position gets that length. The other night sleeps get the usual length of the other night sleeps. With
+  fewer than 3 such nights, the long sleep is the first night sleep for a baby of 30 days or more, and the page
+  says that this is a start point and not a rule. Its length for the age is the published value (Sadeh et al.
+  2009). The research does not show the position of the longest sleep as a finding, and the app does not say so.
+  A baby younger than 30 days with too few logs has no long sleep in the plan. With no logs, the other night
+  sleeps have the typical length of a sleep in the day.
+- **Longest sleep at night.** The page shows your child's longest logged sleep of the night. The value for the
+  age is the longest sleep with no waking from a questionnaire study (Sadeh et al. 2009). It shows with a range:
+  the mean minus 1 standard deviation to the mean plus 1 standard deviation. Examples: about 3.2 to 6.8 hours to
+  3 months, 4.6 to 9.5 hours at 3 to 5 months, and 5.2 to 10.6 hours at 6 to 11 months. The page does not mark
+  your child's number as outside this range: short wakings are often not logged, so a logged sleep can be longer.
+- **Night wakes.** The plan has no rule that removes night wakes at an age, and no rule that adds them. The logs
+  give the number. The value for the age from 3 to 12 months is about 1 wake, in a range of 0 to 3 (Galland et
+  al. 2012). The research shows a lower number only after 12 months.
+- **The feeding method does not change a sleep length.** Breast milk or formula changes only the common range of
+  the feeds.
 - **A grid of 15 minutes.** All times of the plan are on the quarter hour. No feed is in a nap.
 - **A fit check.** The calculator knows two patterns: naps with a night, and (a young baby) sleeps round the
   clock. When the logs do not fit (for example the app finds no night sleep, or the number of naps is different
@@ -145,8 +168,10 @@ Where the numbers for the age come from (the app stores the numbers and a link, 
 
 | What | Source |
 |---|---|
-| Wake time, naps, wake windows, bedtime, longest sleep at night, to 24 months | The sleep norms file (Liu et al. 2019, see below) |
-| Night wakes by age, with the 10th and 90th percentile | Paavonen et al. 2020, Sleep Medicine 69:145-154 |
+| Wake time, naps, wake windows, bedtime, to 24 months | The sleep norms file: this project's own calculation from the app logs of Liu et al. 2019 (see below). The paper does not give these values |
+| Longest sleep at night with no waking, with the range (mean ± 1 SD), to 3 years | Sadeh et al. 2009, Journal of Sleep Research 18:60-73 |
+| Night wakes from 3 to 12 months: about 1, range 0 to 3 | Galland et al. 2012, Sleep Medicine Reviews 16:213-222 |
+| Night wakes to 3 months and from 12 months, with the 10th and 90th percentile | Paavonen et al. 2020, Sleep Medicine 69:145-154 |
 | Night feeds at 6 to 12 months | Brown and Harries 2015, Breastfeeding Medicine 10:246-252 |
 | Total sleep by age, with the reference range | Galland et al. 2012, Sleep Medicine Reviews 16:213-222 |
 | Bedtime and wake time from 2 years, with limits | Blair et al. 2012, Sleep 35:353-360 |
@@ -232,6 +257,10 @@ at this age. The recommended sleep ranges (AASM 2016, NSF 2015) stay the main re
   (<https://arxiv.org/abs/1904.04780>): 700 babies whose parents logged sleep in the Baby Connect app. On babies
   not used to make the file, the start of the next sleep was within 30 minutes 53 % of the time (old table 49 %);
   the median error was 27 minutes (old table 32 minutes). How to make the file: `training/sleep/README.md`.
+- **Own calculation**: the values in the file are this project's own calculation from the logs. The paper of Liu
+  et al. does not give them. The "longest sleep at night" of the file is the longest logged sleep. From about 6
+  months it is 1 to 2 hours longer than the longest sleep with no waking of the cohort studies, because short
+  wakings are often not logged. The day and night plan does not use it.
 - **Licence**: the data is open for non-commercial use with attribution to Liu et al. The norms file
   (`src/frecklebubby/data/sleep_norms.json`) and the data file (`training/sleep/data/`) have the same terms.
 - **Your own file**: put `sleep_norms.json` in the data folder (`DATA_DIR/sleep_norms.json`; in the container

@@ -14,10 +14,21 @@ calculates it; the AI model does not make the times.
    than 4 weeks. Days with many feeds, and feeds close together, are found in the child's own logs (no clock hour
    and no age in the rule) and give a note.
 
-A baby younger than 12 weeks with no long night gets a chain of cycles from the usual morning wake: wake, feed, awake
-time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that part of the day. (Blocks at
-the clock times at which the baby slept most often gave a day that no parent can follow: the times of a young baby
-move from day to day, so real sleeps disappeared and the plan showed hours awake at night.)
+A baby younger than 4 months whose logs show no long night gets a chain of cycles from the usual morning wake: wake,
+feed, awake time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that part of the day.
+(Blocks at the clock times at which the baby slept most often gave a day that no parent can follow: the times of a
+young baby move from day to day, so real sleeps disappeared and the plan showed hours awake at night.) With too few
+logs, a baby younger than 12 weeks gets the chain, and an older baby gets naps and a night. From 4 months each child
+gets naps and a night.
+
+The night sleeps of the chain have their length by position. The baby's own nights show the usual length and the
+usual position of the longest sleep. The night sleep at that position gets that length, and the other night sleeps
+get the usual length of the other night sleeps. With too few nights in the logs, the long sleep is the first night
+sleep from 30 days, and its length is the published value for the age. This position is the most likely one. It is
+not a rule, and the research does not show it as a finding. A baby younger than 30 days has no long sleep by rule.
+
+The plan does not remove night wakings by age and does not add them: the logs decide. The feeding method does not
+change a sleep length.
 
 From 2 years the plan takes no side on the nap. It never makes a nap shorter, and it never adds the length of a nap
 to the night. The share of the logged days with a nap decides: a nap on most days is in the plan, a nap on some days
@@ -44,7 +55,9 @@ from .sleep import DAY, _recent, band, nights, norms, p50, sleep_days, wake_rang
 DAYS = 14
 MIN_OWN = 5  # complete days (or nights) from which the child's own median is used alone
 MIN_ROWS = 3  # nights with the same number of feeds or wakes that are necessary to give clock times
-RHYTHM_DAYS = 84  # 12 weeks: younger babies get the rhythm view, unless their logs show a long night already
+RHYTHM_DAYS = 84  # 12 weeks: with too few logs, younger babies get the chain and older babies get naps and a night
+SPLIT_DAYS = 122  # 4 months: from this age each child gets naps and a night. Younger: the logs decide.
+LONG_FIRST_DAYS = 30  # too few nights in the logs: from this age the first night sleep of the chain is the long one
 FEEDS = ("nursing", "bottle")
 FEED_GAP = 45  # minutes: feeds that start closer together count as one feed
 SIDE_GAP = 20  # minutes: the two sides of one feed, for the check of feeds close together
@@ -114,9 +127,12 @@ def dur(minutes: float) -> str:
 
 
 class Age:
-    """The values for the age: the norms file (Liu et al., to 24 months), else the published table."""
+    """The values for the age: the norms file (to 24 months), else the published table. The norms file is this
+    project's own calculation from the app logs of Liu et al. Its longest sleep at night is the longest LOGGED sleep,
+    so the plan does not use it: the longest sleep with no waking comes from the published table."""
 
     def __init__(self, age_days: int, months: float):
+        self.days = age_days
         self.n = norms()
         self.b = band(self.n, age_days) if self.n else None
         self.pub = published(months)
@@ -263,17 +279,31 @@ def calculate(name: str, age_days: int, eps: list[list[int]], feed_starts: list[
     spans = [r["end"] - r["start"] for r in recs]
     # A long night for a young baby: a night of 8 hours or more with one sleep of 5 hours or more in it. (A night of
     # short sleeps with a feed between each two is the rhythm of a young baby, not a night block.)
-    rhythm = age_days < RHYTHM_DAYS and (len(spans) < MIN_ROWS or median(spans) < 8 * 60
-                                         or median(r["longest"] for r in recs) < 5 * 60)
+    # Younger than SPLIT_DAYS the logs decide. With too few nights in the logs, the age decides at RHYTHM_DAYS.
+    enough = len(spans) >= MIN_ROWS
+    long_night = enough and median(spans) >= 8 * 60 and median(r["longest"] for r in recs) >= 5 * 60
+    rhythm = age_days < SPLIT_DAYS and not long_night and (enough or age_days < RHYTHM_DAYS)
     if rhythm:
         blocks, own_days, begin, own_total, chain_feeds = _young(age, eps, feeds, night0, night1, facts, months)
-        notes.append({"text": f"{name} is a young baby with no fixed day and night yet. The plan is one typical day from "
+        young = age_days < RHYTHM_DAYS
+        head = (f"{name} is a young baby with no fixed day and night yet." if young else
+                f"{name}'s logs do not show a long night yet: the longest sleep of a usual night is about "
+                f"{hours(median(r['longest'] for r in recs))}.")
+        long_ = next((b["long"] for b in blocks if b["long"]), None)
+        notes.append({"text": f"{head} The plan is one typical day from "
                               f"{name}'s usual morning wake: wake, feed, awake time, sleep, and again. Each length is "
-                              f"{name}'s usual value for that part of the day. Follow {name}'s signs first: the times "
-                              "are a guide."
+                              f"{name}'s usual value for that part of the day. "
+                              + (f"At night, the longest sleep is at the position that it most often has in {name}'s "
+                                 "logs. " if long_ == "own" else "")
+                              + f"Follow {name}'s signs first: the times are a guide."
                       if own_days >= MIN_ROWS and blocks and blocks[0]["basis"] == "own" else
-                      f"{name} is a young baby with no fixed day and night yet. Too few days are logged, so the lengths "
-                      "of the awake times and the sleeps are typical for the age.", "cites": ["wong22"]})
+                      f"{head} Too few days are logged, so the lengths "
+                      "of the awake times and the sleeps are typical for the age.", "cites": ["wong22"] if young else []})
+        if long_ == "age":
+            notes.append({"text": "Too few nights are logged to show which sleep of the night is the longest. The plan "
+                                  "shows the first sleep of the night as the longest one. This is a start point, not a "
+                                  f"rule. When more nights are logged, the plan uses the position in {name}'s logs.",
+                          "cites": []})
     else:
         blocks, own_days, begin, own_total = _older(name, age, days, recs, months, night0, night1, facts, notes)
     basis = "own" if own_days >= MIN_OWN else "mixed" if own_days else "age"
@@ -569,8 +599,11 @@ def _older(name: str, age: Age, days, recs, months, night0, night1, facts, notes
         if cohort:
             notes.append({"text": "The typical night for the age in this plan is the time from bedtime to wake time. "
                                   "It is not measured sleep.", "cites": [age.pub["night_sleep"]["cite"]]})
-    fact("longest", "Longest sleep at night", blend([r["longest"] for r in recs], age.value("longest_night")),
-         "longest_night", hours)
+    # The value for the age is the longest sleep with no waking of a cohort study. The child's value is the longest
+    # LOGGED sleep, and short wakings are often not logged: the fact is not flagged as outside the range.
+    fact("longest", "Longest sleep at night",
+         blend([r["longest"] for r in recs], (age.pub.get("longest_night") or {}).get("mean")), "longest_night", hours,
+         flag=False)
     fact("wakes", "Wakes at night", wakes, "night_wakes", num, count=True)
     if counts:  # the typical number only describes children of this age: no step toward it
         fact("naps", "Sleeps in the day", blend(counts, None), "naps", num, count=True, flag=False)
@@ -601,7 +634,8 @@ def _young(age: Age, eps, feeds: list[int], night0: int, night1: int, facts,
     """A young baby: one typical 24 hours as a chain of cycles from the usual morning wake. A cycle is an awake time and
     then a sleep. The lengths are the baby's own middle values for that part of the day (with too few days: for the
     day and for the night, mixed with the values for the age). The chain cannot have an awake time that the baby does
-    not have, and each feed belongs to a wake or to a sleep."""
+    not have, and each feed belongs to a wake or to a sleep. A night sleep has its length by its position in the
+    night: see the text at the top of this file."""
     fact = lambda *args, **kw: _fact(facts, age, *args, **kw)  # noqa: E731
     at_night = lambda m: (m % DAY >= night0 or m % DAY < night1) if night0 > night1 else night0 <= m % DAY < night1  # noqa: E731
     eps = [e for e in eps if e[1] > -DAYS * DAY and e[0] < 0]
@@ -613,7 +647,8 @@ def _young(age: Age, eps, feeds: list[int], night0: int, night1: int, facts,
     night_awake = blend([g for t, g in gaps if at_night(t)], min(typical, 45))
     day_awake = blend([g for t, g in gaps if not at_night(t)], typical)
     day_len = blend([e[1] - e[0] for e in eps if not at_night(e[0])], age.liu("nap_minutes", "1") or 60)
-    night_len = blend([e[1] - e[0] for e in eps if at_night(e[0])], age.liu("longest_night") or 180)
+    # No separate night by an age rule: with no logs, a sleep at night has the typical length of a sleep in the day.
+    night_len = blend([e[1] - e[0] for e in eps if at_night(e[0])], age.liu("nap_minutes", "1") or 60)
     fact("awake", "Awake time between sleeps", awake, "ww", dur, sub="1")
     fact("day_sleep", "Length of a sleep in the day", day_len, "nap_minutes", dur, sub="1")
     fact("night_stretch", "Length of a sleep at night", night_len, None, dur)
@@ -636,26 +671,47 @@ def _young(age: Age, eps, feeds: list[int], night0: int, night1: int, facts,
             return median(own)
         return (night if at_night(m) else day)["value"]
 
+    # The night of the plan: from the night time of the profile to the morning wake. The complete nights of the logs
+    # with 2 sleeps or more show the longest sleep of the night: its usual length and its usual position.
+    in_night = lambda m: (m - wake) % DAY >= (night0 - wake) % DAY  # noqa: E731
+    by_night: dict[int, list[float]] = {}
+    for e in eps:
+        if in_night(e[0]) and -DAYS <= (d := (e[0] - wake) // DAY) < -1:  # the last night can have sleeps of today
+            by_night.setdefault(d, []).append(e[1] - e[0])
+    broken = [v for v in by_night.values() if len(v) > 1]
+    own_pos = len(broken) >= MIN_ROWS
+    pos = mode([v.index(max(v)) for v in broken]) if own_pos else 0 if age.days >= LONG_FIRST_DAYS else None
+    other = blend([x for v in broken for i, x in enumerate(v) if i != v.index(max(v))], night_len["value"])
+    long_ = blend([max(v) for v in broken], age.pub["longest_night"]["mean"])
+    long_["value"] = max(long_["value"], other["value"])
+    if pos is not None or broken:  # the value for the age is the longest sleep with no waking of a cohort study
+        fact("longest", "Longest sleep at night", long_, "longest_night", hours, flag=False)
+
     lengths = [(e[0], e[1] - e[0]) for e in eps]
-    cycles: list[tuple[float, float]] = []
-    t = float(wake)
-    while len(cycles) < 24:
-        a = max(usual(gaps, t, day_awake, night_awake), 20)
-        sl = max(usual(lengths, t + a, day_len, night_len), 20)
-        if cycles and wake + DAY - t < (a + sl) / 2:  # the rest of the 24 hours is nearer to no cycle than to one more
-            break
-        cycles.append((a, sl))
-        t += a + sl
-    # The chain must end at the next morning wake: all lengths get a little longer or shorter (some percent).
-    scale = DAY / (t - wake)
+
+    def build(scale: float) -> tuple[list[tuple[float, float, int | None]], float]:
+        """The cycles (awake time, sleep, position in the night or None in the day), and the factor for all lengths
+        with which the chain ends at the next morning wake (some percent longer or shorter)."""
+        cycles, t, k = [], float(wake), 0
+        while len(cycles) < 24:
+            a = max(usual(gaps, t, day_awake, night_awake), 20)
+            i = k if in_night(q(wake + (t + a - wake) * scale)) else None
+            sl = max(usual(lengths, t + a, day_len, night_len) if i is None else (long_ if i == pos else other)["value"], 20)
+            if cycles and wake + DAY - t < (a + sl) / 2:  # the rest of the 24 hours is nearer to no cycle than to one more
+                break
+            cycles.append((a, sl, i))
+            t, k = t + a + sl, k + (i is not None)
+        return cycles, DAY / (t - wake)
+
+    # A sleep is a night sleep by its time in the plan, and that time needs the factor. So: two times.
+    cycles, scale = build(build(1)[1])
     basis = "own" if len(logged) >= MIN_ROWS else "mixed" if logged else "age"
     blocks, t = [], float(wake)
-    for a, sl in cycles:
+    for a, sl, i in cycles:
         start, t = q(t + a * scale), t + (a + sl) * scale
-        blocks.append({"start": start, "end": max(q(t), start + GRID), "basis": basis})
+        blocks.append({"start": start, "end": max(q(t), start + GRID), "basis": basis, "kind": "nap" if i is None else "night",
+                       "long": i is not None and i == pos and ("own" if own_pos else "age")})
     blocks[-1]["end"] = wake + DAY
-    for b in blocks:  # the night of the plan: from the night time of the profile to the morning wake
-        b["kind"] = "night" if (b["start"] - wake) % DAY >= (night0 - wake) % DAY else "nap"
     for kind, word in (("nap", "Nap time"), ("night", "Night sleep")):  # the names tell the day from the night
         same = [b for b in blocks if b["kind"] == kind]
         for i, b in enumerate(same, 1):

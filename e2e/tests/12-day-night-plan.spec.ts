@@ -61,7 +61,7 @@ test('10 months with too little sleep: one small step, and the reason', async ({
 
 test('a young baby: a chain of cycles from the morning wake, one sleep a little earlier, and a check text for the feeds with no new feed', async ({ page, api, family }) => {
 	await setAge(api, family.childId, 40);
-	await seed(api, family.childId, 8, [['01:30', '03:30'], ['04:00', '06:10'], ['09:00', '10:00'], ['17:00', '18:30'], ['20:00', '22:00']], ['00:30', '03:40', '06:30', '10:30', '14:00', '18:40', '22:10']);
+	await seed(api, family.childId, 8, [['01:20', '03:30'], ['04:00', '06:10'], ['09:00', '10:00'], ['17:00', '18:30'], ['20:00', '21:50']], ['00:30', '03:40', '06:30', '10:30', '14:00', '18:40', '22:10']);
 	await page.goto('/assistant');
 	await page.getByRole('tab', { name: 'Sleep plan' }).click();
 	const plan = page.getByRole('region', { name: 'Day and night plan' });

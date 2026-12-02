@@ -1,5 +1,5 @@
 {
-  "about": "Published numbers for the day and night plan (services/regime.py). The child's own logs come first; these numbers fill gaps and give the wide range that is common for the age. Minutes, except counts and shares. Clock times are minutes after midnight. low/high are the limits that the source gives (see range).",
+  "about": "Published numbers for the day and night plan (services/regime.py). The child's own logs come first; these numbers fill gaps and give the wide range that is common for the age. Minutes, except counts and shares. Clock times are minutes after midnight. low/high are the limits that the source gives (see range). The values of the source liu19 are not in this file: they are this project's own calculation from the data of Liu et al. (sleep_norms.json). Its longest sleep at night is the longest logged sleep, and the plan does not use it.",
   "sources": {
     "sadeh09": {
       "title": "Sleep and sleep ecology in the first 3 years: a web-based study (Sadeh A, Mindell JA, Luedtke K, Wiegand B. J Sleep Res 2009;18:60-73)",
@@ -98,7 +98,7 @@
       "year": 2020
     },
     "liu19": {
-      "title": "Time-Series Analysis via Low-Rank Matrix Factorization Applied to Infant-Sleep Data (Liu S, et al. 2019)",
+      "title": "This project's own calculation from the app logs of Liu et al. The paper does not give these values. The data: Time-Series Analysis via Low-Rank Matrix Factorization Applied to Infant-Sleep Data (Liu S, et al. 2019)",
       "publisher": "arXiv",
       "url": "https://arxiv.org/abs/1904.04780",
       "year": 2019
@@ -194,8 +194,11 @@
         "cite": "paavonen20"
       },
       "longest_night": {
-        "mean": 300,
-        "sd": 108,
+        "mean": 299,
+        "sd": 110,
+        "low": 189,
+        "high": 409,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking",
         "cite": "sadeh09"
       },
       "notes": [
@@ -235,17 +238,19 @@
         "cite": "galland12"
       },
       "night_wakes": {
-        "mean": 2.5,
-        "sd": 1.8,
-        "p50": 2,
-        "low": 0.5,
-        "high": 4.5,
-        "range": "10th and 90th percentile at 6 months",
-        "cite": "paavonen20"
+        "mean": 0.8,
+        "p50": 1,
+        "low": 0,
+        "high": 3,
+        "range": "0 to the upper limit of the meta-analysis (mean + 1.96 SD) at 3 to 6 months; p50 is the centre of the meta-analysis and the cohorts (about 1)",
+        "cite": "galland12"
       },
       "longest_night": {
-        "mean": 426,
-        "sd": 144,
+        "mean": 424,
+        "sd": 146,
+        "low": 278,
+        "high": 570,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking",
         "cite": "sadeh09"
       },
       "notes": [
@@ -277,13 +282,12 @@
         "cite": "galland12"
       },
       "night_wakes": {
-        "mean": 2.4,
-        "sd": 1.8,
-        "p50": 2,
+        "mean": 1.1,
+        "p50": 1,
         "low": 0,
-        "high": 4.5,
-        "range": "10th and 90th percentile at 8 and 12 months",
-        "cite": "paavonen20"
+        "high": 3,
+        "range": "0 to the upper limit of the meta-analysis (mean + 1.96 SD) at 7 to 11 months; p50 is the centre of the meta-analysis and the cohorts (about 1)",
+        "cite": "galland12"
       },
       "night_feeds": {
         "mean": 1.36,
@@ -296,8 +300,11 @@
         "cite": "brown15"
       },
       "longest_night": {
-        "mean": 470,
+        "mean": 471,
         "sd": 162,
+        "low": 309,
+        "high": 633,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (the mean of the bands 6 to 8 and 9 to 11 months)",
         "cite": "sadeh09"
       },
       "notes": [
@@ -343,8 +350,11 @@
         "cite": "paavonen20"
       },
       "longest_night": {
-        "mean": 530,
-        "sd": 165,
+        "mean": 532,
+        "sd": 164,
+        "low": 368,
+        "high": 696,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (the mean of the bands 12 to 17 and 18 to 23 months)",
         "cite": "sadeh09"
       },
       "nap_share": 0.96,
@@ -393,6 +403,9 @@
       "longest_night": {
         "mean": 540,
         "sd": 144,
+        "low": 396,
+        "high": 684,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (not checked again against the paper)",
         "cite": "sadeh09"
       },
       "naps": 1,
