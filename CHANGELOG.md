@@ -6,6 +6,34 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-02
+
+### Added
+
+- Library: a new text on frequent feeding, cluster feeding and growth spurts. It says that "at least 8 feeds in 24
+  hours" is a recommendation for the first weeks and not a measured norm. It gives the measured number at 1 to 6
+  months (about 8 feed sessions, range 4 to 13). It says that the ages of growth spurts are not found in studies.
+  It gives the signs of enough milk and when to see a health professional.
+- Library: a new text on sleep by age, naps and the night from birth to 5 years. It gives the longest sleep of the
+  night, the night wakings, the number of naps and the end of the nap as values with wide limits. It gives the
+  recommended sleep in 24 hours and says that these ranges rest on the consensus of experts.
+
+### Changed
+
+- Library: the text from NHS Best Start in Life pages is now in the app's own words. That site is all rights
+  reserved and is not under the Open Government Licence. Two development items have new wording for the same
+  facts.
+- Library: the licence line of each NHS text now says "Contains public sector information licensed under the Open
+  Government Licence v3.0" and that the text is an extract by Frecklebubby.
+- The documentation lists the licence rules of the library: NHS main website, NHS Best Start in Life, CDC, own
+  summaries and USDA WIC.
+
+### Fixed
+
+- Library: the text on weight after birth said that the NHS says a baby may cluster feed for a few days during a
+  growth spurt. That sentence came from a page that is all rights reserved. The text now cites the main NHS page
+  and the new text on growth spurts.
+
 ## [0.10.3] - 2026-12-02
 
 The rules for naps and the night from 1 to 5 years now follow a review of the full papers.
