@@ -30,7 +30,7 @@ test.describe('tablet in landscape', () => {
 	test('the person hides a panel, and the selection stays on this device', async ({ page, family }) => {
 		await page.goto('/');
 		await expect(page.getByRole('region', { name: 'Chat' })).toBeVisible();
-		await page.getByRole('button', { name: 'Panels' }).click();
+		await page.getByRole('button', { name: 'Panels on Home' }).click();
 		await page.getByRole('dialog').getByLabel('Assistant').uncheck();
 		await shot(page, 'tablet-2-panels', false, 'm20');
 		await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
@@ -86,7 +86,7 @@ test.describe('tablet in landscape', () => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Chat' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Panels' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Panels on Home' })).toHaveCount(0);
 	});
 });
 

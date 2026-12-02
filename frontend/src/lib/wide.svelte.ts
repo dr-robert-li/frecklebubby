@@ -2,7 +2,8 @@
 const MIN = '(min-width: 960px)';
 const KEY = 'fb.layout';
 
-export const layout = $state({ wide: false, phone: false });
+// panelEdit: the header button opens the panel selection of Home
+export const layout = $state({ wide: false, phone: false, panelEdit: false });
 
 function update() {
 	layout.wide = !layout.phone && matchMedia(MIN).matches;

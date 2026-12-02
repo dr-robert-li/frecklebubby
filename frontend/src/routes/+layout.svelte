@@ -138,6 +138,9 @@
 		{@const c = child()}
 		<header class:wide={widePage}>
 			<a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34" /> Frecklebubby</a>
+			{#if widePage && page.url.pathname === '/'}
+				<button class="bell first" onclick={() => (layout.panelEdit = true)} aria-label="Panels on Home"><Icon name="panels" /></button>
+			{/if}
 			<button class="bell theme" onclick={() => (dark = applyTheme(dark ? 'light' : 'dark'))} aria-label={dark ? 'Change to day colours' : 'Change to night colours'}>
 				<Icon name={dark ? 'sun' : 'moon'} />
 			</button>
@@ -312,9 +315,13 @@
 		color: var(--ink-strong);
 		flex: none;
 	}
-	.bell.theme {
+	.bell.theme,
+	.bell.first {
 		margin-left: auto;
 		padding: 0;
+	}
+	.bell.first + .bell.theme {
+		margin-left: 0;
 	}
 	.bell .badge {
 		position: absolute;

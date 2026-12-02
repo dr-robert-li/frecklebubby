@@ -30,7 +30,6 @@
 	} catch {
 		/* default: all panels */
 	}
-	let panelEdit = $state(false);
 	function setPanel(k: string, on: boolean) {
 		panels[k] = on;
 		try {
@@ -301,22 +300,19 @@
 				<Chat />
 			</div>
 		{/if}
-		{#if !PANELS.some(([k]) => panels[k])}<p class="empty card">All panels are hidden. Select "Panels" to show them.</p>{/if}
+		{#if !PANELS.some(([k]) => panels[k])}<p class="empty card">All panels are hidden. Select the panels button at the top to show them.</p>{/if}
 	{/if}
 	</div>
-	{#if wide}
-		<div class="panelbar"><button class="ghost small" onclick={() => (panelEdit = true)}><Icon name="settings" size={18} /> Panels</button></div>
-	{/if}
 	</div>
 	</div>
 
-	{#if panelEdit}
-		<Sheet title="Panels on Home" onclose={() => (panelEdit = false)}>
+	{#if screen.panelEdit && wide}
+		<Sheet title="Panels on Home" onclose={() => (screen.panelEdit = false)}>
 			<p class="muted small">Select what Home shows on a wide screen. This setting is for this device only.</p>
 			{#each PANELS as [k, l] (k)}
 				<label class="check"><input type="checkbox" checked={panels[k]} onchange={(e) => setPanel(k, e.currentTarget.checked)} /> {l}</label>
 			{/each}
-			<button class="wide" onclick={() => (panelEdit = false)}>Done</button>
+			<button class="wide" onclick={() => (screen.panelEdit = false)}>Done</button>
 		</Sheet>
 	{/if}
 
@@ -346,11 +342,6 @@
 	}
 	.home.wide .panels > :global(*) {
 		break-inside: avoid;
-	}
-	.panelbar {
-		display: flex;
-		justify-content: flex-end;
-		margin-bottom: 8px;
 	}
 	.panel {
 		min-width: 0;

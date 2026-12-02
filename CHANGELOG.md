@@ -12,7 +12,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
   computer). A phone and a tablet in portrait keep the phone layout. The bottom bar is the same in each mode.
   - Home shows the tiles on the left and panels in the other room: Today, the day and night plan, the last 7
     days with the insights, and the assistant (the full chat). The person shows or hides each panel
-    ("Panels"), for each device.
+    with the panels button at the top right, for each device.
   - History shows the week or the month and one selected day side by side.
   - Reports shows the charts in two columns.
   - The assistant shows the chat and the selected tab side by side.
