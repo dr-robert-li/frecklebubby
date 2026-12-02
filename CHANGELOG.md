@@ -24,6 +24,8 @@ The night of the day and night plan, from birth to 24 months, now follows a revi
   minus and plus 1 standard deviation). The page does not mark the child's number as outside this range.
 - The value for the age of "Wakes at night" from 3 to 12 months is about 1, in a range of 0 to 3 (Galland et al.
   2012). The plan has no rule that removes or adds night wakings by age.
+- The note on the start of the day and night rhythm now says "about 10 to 12 weeks", from a review of studies
+  (Galland et al. 2012). It was "about 8 to 9 weeks", from one small study.
 - The source text of the sleep norms file says that its values are this project's own calculation from the data of
   Liu et al. (2019).
 
