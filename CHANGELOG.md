@@ -6,6 +6,15 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.8] - 2026-12-03
+
+### Fixed
+
+- Huckleberry import: an entry was imported a second time when Huckleberry moved its row into a container, some
+  days after the entry was made. A second import then showed the entry twice. The import now finds the entry by
+  its row number with or without the container. An update removes no entries: delete old copies by hand, or ask
+  the operator.
+
 ## [0.10.7] - 2026-12-02
 
 ### Fixed
