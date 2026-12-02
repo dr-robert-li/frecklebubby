@@ -10,6 +10,7 @@
 	type Sync = { enabled: boolean; review: number; every_hours?: number; lookback_hours?: number; last_run_at?: string | null; error?: string | null; children: number[] };
 	type Side = Pick<Entry, 'type' | 'started_at' | 'ended_at' | 'data' | 'notes'>;
 	type Clash = { id: number; kind: 'double' | 'edited'; child_id: number; mine: Side; theirs: Side };
+	type Left = { id: number; kind: 'double' | 'deleted'; child_id: number; theirs: Side };
 	const EVERY = [1, 2, 3, 4, 6, 8, 12, 24];
 	const BACK = [24, 48, 72, 96, 120, 144, 168];
 	const hours = (n: number) => (n === 1 ? '1 hour' : `${n} hours`);
@@ -29,6 +30,7 @@
 	let back = $state(72);
 	let sync = $state<Sync | null>(null);
 	let clashes = $state<Clash[]>([]);
+	let left = $state<Left[]>([]);
 	const total = $derived(Object.values(job?.progress.entries ?? {}).reduce((a, b) => a + b, 0));
 	const chosen = $derived((found ?? []).filter((f) => f.to !== 'skip'));
 
@@ -36,6 +38,7 @@
 		try {
 			sync = await api<Sync>('/import/huckleberry/sync');
 			clashes = sync.review ? await api<Clash[]>('/import/huckleberry/review') : [];
+			left = await api<Left[]>('/import/huckleberry/review?left_out=true');
 		} catch {
 			sync = null; // a server with no import
 		}
@@ -96,7 +99,7 @@
 		await api('/import/huckleberry/sync', { method: 'DELETE' });
 		loadSync();
 	}
-	async function decide(decision: 'mine' | 'theirs' | 'both', ids?: number[]) {
+	async function decide(decision: 'mine' | 'theirs' | 'both' | 'restore', ids?: number[]) {
 		await api('/import/huckleberry/review', { method: 'POST', body: { decision, ids } });
 		await loadSync();
 		refresh();
@@ -143,6 +146,20 @@
 		{/each}
 		{#if clashes.length > 1}<button class="ghost wide" onclick={() => decide('mine')}>Keep mine for all</button>{/if}
 	</section>
+{/if}
+
+{#if left.length}
+	<details class="card">
+		<summary>{left.length} Huckleberry {left.length === 1 ? 'entry' : 'entries'} left out</summary>
+		<p class="muted">These entries stay out of Frecklebubby, because you deleted them here or kept your entry. You can bring one back.</p>
+		{#each left as c (c.id)}
+			<div class="pair">
+				<p><strong>{tracker(c.theirs.type, wording()).label}</strong> · {kidName(c.child_id)} · {c.kind === 'deleted' ? 'deleted here' : 'you kept yours'}</p>
+				<p class="small">{when(c.theirs)} · {entryDetail(c.theirs as Entry, units(), wording())}</p>
+				<div class="row"><button class="ghost" onclick={() => decide('restore', [c.id])}>Bring back</button></div>
+			</div>
+		{/each}
+	</details>
 {/if}
 
 {#if !found}
@@ -217,6 +234,11 @@
 		align-items: center;
 		gap: 10px;
 		min-height: 44px;
+	}
+	summary {
+		font-weight: 700;
+		padding: 10px 0;
+		cursor: pointer;
 	}
 	.pair {
 		border-top: 1px solid var(--cloud);

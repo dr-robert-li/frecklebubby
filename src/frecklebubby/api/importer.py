@@ -69,16 +69,17 @@ class SyncOut(BaseModel):
 
 class ClashOut(BaseModel):
     id: int
-    kind: Literal["double", "edited"] = Field(description=(
-        "double: the same event is in the two apps. edited: Huckleberry changed a row after you edited its entry here."))
+    kind: Literal["double", "edited", "deleted"] = Field(description=(
+        "double: the same event is in the two apps. edited: Huckleberry changed a row after you edited its entry "
+        "here. deleted (only in the left-out list): an imported entry that you deleted here."))
     child_id: int
-    mine: dict[str, Any]
+    mine: dict[str, Any] | None
     theirs: dict[str, Any]
 
 
 class DecideIn(BaseModel):
-    decision: Literal["mine", "theirs", "both"]
-    ids: list[int] | None = Field(None, description="Empty = all pairs on the list.")
+    decision: Literal["mine", "theirs", "both", "restore"]
+    ids: list[int] | None = Field(None, description="Empty = all pairs on the list. Necessary for restore.")
 
 
 class ImportStarted(BaseModel):
@@ -134,16 +135,20 @@ def stop_sync(ctx: Ctx = Depends(get_ctx), s: Session = Depends(get_session)):
 
 
 @router.get("/import/huckleberry/review", response_model=list[ClashOut], description=(
-    "Huckleberry rows that were not imported because they clash with an entry here."))
-def review(ctx: Ctx = Depends(get_ctx), s: Session = Depends(get_session)):
-    return huckleberry.list_clashes(s, ctx)
+    "Huckleberry rows that were not imported because they clash with an entry here. `left_out=true`: the rows that "
+    "stay out, because you kept your entry or deleted the imported entry here."))
+def review(left_out: bool = False, ctx: Ctx = Depends(get_ctx), s: Session = Depends(get_session)):
+    return huckleberry.list_clashes(s, ctx, left_out)
 
 
 @router.post("/import/huckleberry/review", status_code=204, description=(
     "Decide pairs of the review list. mine: the entry here stays. theirs: the Huckleberry values replace it. "
-    "both: the two entries stay."))
+    "both: the two entries stay. restore: bring back entries of the left-out list (`ids`)."))
 def decide(body: DecideIn, ctx: Ctx = Depends(get_ctx), s: Session = Depends(get_session)):
-    huckleberry.decide(s, ctx, body.decision, body.ids)
+    if body.decision == "restore":
+        huckleberry.restore(s, ctx, body.ids or [])
+    else:
+        huckleberry.decide(s, ctx, body.decision, body.ids)
 
 
 @router.get("/import/jobs/{job_id}", response_model=JobOut, description=(

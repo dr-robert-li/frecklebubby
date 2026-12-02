@@ -145,6 +145,8 @@ def delete_entry(s: Session, ctx: Ctx, entry_id: int) -> None:
         clash = s.scalar(select(HbClash).where(HbClash.external_id == ext)) or HbClash(external_id=ext)
         clash.family_id, clash.child_id, clash.kind, clash.entry_id, clash.decision = (
             ctx.fam.id, entry.child_id, "deleted", None, "mine")
+        # the values stay, so the import page can bring the entry back
+        clash.theirs = snapshot(entry.started_at, entry.ended_at, entry.data, entry.notes) | {"type": entry.type}
         s.add(clash)
         s.flush()
     s.delete(entry)

@@ -49,6 +49,12 @@ test('h: one Huckleberry child goes into a child of the family and stays in sync
 	await review.getByRole('button', { name: 'Keep mine' }).click();
 	await expect(review).toBeHidden();
 
+	// the Huckleberry entry that stayed out is on a list, and comes back when asked
+	await page.getByText('1 Huckleberry entry left out').click();
+	await snap(page, 'h9-left-out', true);
+	await page.getByRole('button', { name: 'Bring back' }).click();
+	await expect(page.getByText('1 Huckleberry entry left out')).toBeHidden();
+
 	await page.getByRole('button', { name: 'Turn off sync' }).click();
 	await expect(page.getByRole('heading', { name: 'Keep in sync is on' })).toBeHidden();
 	expect((await (await api.get('import/huckleberry/sync')).json()).enabled).toBe(false);

@@ -696,14 +696,28 @@ def _after_sync(account_id: int, now: datetime, token: str | None, error: str | 
 # --- review list ------------------------------------------------------------------------------------
 
 
-def list_clashes(s: Session, ctx: Ctx) -> list[dict[str, Any]]:
+def list_clashes(s: Session, ctx: Ctx, left_out: bool = False) -> list[dict[str, Any]]:
+    """The review list. `left_out`: the Huckleberry entries that stay out, because you kept yours or deleted
+    the entry here."""
     out = []
-    for clash in s.scalars(select(HbClash).where(HbClash.family_id == ctx.fam.id, HbClash.decision.is_(None))
-                           .order_by(HbClash.id)):
-        mine = s.get(Entry, clash.entry_id)
+    for clash in s.scalars(select(HbClash).where(
+            HbClash.family_id == ctx.fam.id, HbClash.decision == "mine" if left_out else HbClash.decision.is_(None))
+            .order_by(HbClash.id.desc() if left_out else HbClash.id)):
+        mine = clash.entry_id and s.get(Entry, clash.entry_id)
         out.append({"id": clash.id, "kind": clash.kind, "child_id": clash.child_id, "theirs": clash.theirs,
-                    "mine": snapshot(mine.started_at, mine.ended_at, mine.data, mine.notes) | {"type": mine.type}})
+                    "mine": mine and snapshot(mine.started_at, mine.ended_at, mine.data, mine.notes) | {"type": mine.type}})
     return out
+
+
+def restore(s: Session, ctx: Ctx, ids: list[int]) -> None:
+    """Bring back Huckleberry entries that were left out. An entry of yours stays next to it."""
+    for clash in s.scalars(select(HbClash).where(HbClash.family_id == ctx.fam.id, HbClash.decision == "mine",
+                                                 HbClash.id.in_(ids))).all():
+        new = Entry(child_id=clash.child_id, external_id=clash.external_id, created_by=ctx.user.id)
+        _fill(new, clash.theirs)
+        s.add(new)
+        s.delete(clash)
+    s.commit()
 
 
 def decide(s: Session, ctx: Ctx, decision: str, ids: list[int] | None = None) -> None:

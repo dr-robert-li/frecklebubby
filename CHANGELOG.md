@@ -27,7 +27,8 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 - An imported entry that you edit in Frecklebubby is now yours: a later import or sync does not write over it.
   Before, the next import wrote the Huckleberry values over your change.
-- An imported entry that you delete in Frecklebubby does not come back with the next import.
+- An imported entry that you delete in Frecklebubby does not come back with the next import. The import page
+  lists these entries under "Huckleberry entries left out", and "Bring back" puts one back.
 
 ## [0.10.8] - 2026-12-03
 

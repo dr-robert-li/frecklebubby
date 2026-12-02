@@ -49,6 +49,9 @@ A Huckleberry entry is not copied when it clashes with an entry here:
 The import page lists these pairs. For each pair, select **Keep mine**, **Use Huckleberry** or **Keep both**.
 The import shows the number of pairs in its result. The sync sends a notification, at most one each day.
 
+The import page also has a list **Huckleberry entries left out**. It shows the entries that stay out because you
+selected "Keep mine", or because you deleted the imported entry here. **Bring back** puts an entry back.
+
 > The import was used with a real Huckleberry account. Keep in sync is tested with a built-in fake account.
 
 This project is not affiliated with Huckleberry Labs Inc.

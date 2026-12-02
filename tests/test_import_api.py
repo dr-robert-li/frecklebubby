@@ -342,6 +342,16 @@ async def test_keep_in_sync(client, hb):
     assert "hb:feed:new-bottle" in {e.external_id for e in imported_entries()}
     assert (await client.get(f"/api/v1/entries/{local}", headers=h)).status_code == 200
 
+    # The deleted nappy is on the left-out list with its values, and comes back when asked.
+    left = (await client.get("/api/v1/import/huckleberry/review?left_out=true", headers=h)).json()
+    assert [(c["kind"], c["theirs"]["type"], c["mine"]) for c in left] == [("deleted", "nappy", None)]
+    r = await client.post("/api/v1/import/huckleberry/review", headers=h2, json={"decision": "restore", "ids": [left[0]["id"]]})
+    assert f"hb:diaper:{nappy.id}" not in {e.external_id for e in imported_entries()}  # not by another family
+    r = await client.post("/api/v1/import/huckleberry/review", headers=h, json={"decision": "restore", "ids": [left[0]["id"]]})
+    assert r.status_code == 204 and f"hb:diaper:{nappy.id}" in {e.external_id for e in imported_entries()}
+    await huckleberry.sync_account(account.id)
+    assert len(imported_entries()) == count  # the two deleted naps are gone; the bottle and the nappy are back
+
     # A token that Huckleberry refuses stops the sync and tells the family. Off deletes the token.
     with SessionLocal() as s:
         s.query(HbAccount).one().token = huckleberry._fernet().encrypt(b"bad").decode()
