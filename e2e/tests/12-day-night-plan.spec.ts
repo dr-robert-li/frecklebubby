@@ -33,7 +33,7 @@ test('5 months: typical times first, then the child\'s own sleep blocks with a s
 		/08:30\s*Nap time 1 to 09:30/, /12:00\s*Nap time 2 to 13:15/, /15:30\s*Nap time 3 to 16:00/, /19:30\s*Night sleep to 06:15/
 	]);
 	// The plan has no feed rows. The feeds are a note, and each number shows next to the range for the age.
-	await expect(plan).toContainText('feeds in 24 hours, and about 2 of them at night');
+	await expect(plan).toContainText('feeds in 24 hours, and about 2 of them are at night');
 	await expect(plan.locator('.facts')).toContainText('Recommended: 12 hours to 16 hours');
 	await expect(plan.locator('.facts')).toContainText('Typical at this age:');
 	await expect(plan.getByRole('note', { name: 'Steps and checks in this plan' })).toHaveCount(0);
