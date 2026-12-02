@@ -2,7 +2,7 @@
 title: "Blood in urine (pee)"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/conditions/blood-in-urine/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2026
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

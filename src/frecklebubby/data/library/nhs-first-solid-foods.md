@@ -2,7 +2,7 @@
 title: "Your baby's first solid foods"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2026
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

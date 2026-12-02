@@ -6,6 +6,179 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-02
+
+The day and night plan shows sleep only. The feeds are a note.
+
+### Changed
+
+- The plan has no feed rows. A baby feeds at signs of hunger, not by the clock. A note below the plan gives the
+  usual number of feeds in 24 hours from the logs, and how many of them are at night.
+- A baby younger than 4 weeks: when the logs show more than 5 hours at night with no feed, the page shows a note to
+  wake the baby for a feed. Before, the plan showed a feed row in the sleep block.
+- The check for at least 8 feeds in the first 6 weeks, the note on days with many feeds and the note on feeds close
+  together stay.
+- Each number below the plan shows next to the range for the age, in the same row. The label is "Recommended" when
+  a guideline recommends the range (sleep in 24 hours from 4 months, and the floor of feeds in the first weeks).
+  Each other range has the label "Typical at this age".
+- A number gets a sentence on what to do only when it is outside the range.
+- A baby younger than 12 weeks: the first note of the plan says to let the baby sleep at signs of tiredness. The
+  awake time between sleeps comes only from the baby's own logs, with no range for the age.
+- The notes of the plan have a warmer tone. They say what the child does now and what can help. The safety
+  notes keep their full content.
+
+## [0.10.5] - 2026-12-02
+
+The night of the day and night plan, from birth to 24 months, now follows a review of the full papers.
+
+### Changed
+
+- A baby younger than 4 months: the night sleeps of the plan have their length by position. The plan finds the
+  longest sleep of each night in the logs. The night sleep at its usual position gets its usual length. The other
+  night sleeps get the usual length of the other night sleeps.
+- With too few nights in the logs, the first night sleep is the long one for a baby of 30 days or more. The page
+  says that this is a start point and not a rule. A younger baby has no long sleep in the plan.
+- A baby from 12 weeks to 4 months gets the chain of cycles when the logs show no long night. Before, each baby
+  from 12 weeks got naps and a night block. With too few logs, the limit stays at 12 weeks. From 4 months each
+  child gets naps and a night block.
+- The fact "Longest sleep at night" shows the value for the age from Sadeh et al. 2009, with a range (the mean
+  minus and plus 1 standard deviation). The page does not mark the child's number as outside this range.
+- The value for the age of "Wakes at night" from 3 to 12 months is about 1, in a range of 0 to 3 (Galland et al.
+  2012). The plan has no rule that removes or adds night wakings by age.
+- The note on the start of the day and night rhythm now says "about 10 to 12 weeks", from a review of studies
+  (Galland et al. 2012). It was "about 8 to 9 weeks", from one small study.
+- The source text of the sleep norms file says that its values are this project's own calculation from the data of
+  Liu et al. (2019).
+
+### Fixed
+
+- The night sleeps of a young baby had about the same length as the naps. The plan now shows the long night sleep
+  of the logs.
+- The value for the age of the longest sleep at night was the longest logged sleep. From about 6 months it was 1
+  to 2 hours too long.
+
+## [0.10.4] - 2026-12-02
+
+### Added
+
+- Library: a new text on frequent feeding, cluster feeding and growth spurts. It says that "at least 8 feeds in 24
+  hours" is a recommendation for the first weeks and not a measured norm. It gives the measured number at 1 to 6
+  months (about 8 feed sessions, range 4 to 13). It says that the ages of growth spurts are not found in studies.
+  It gives the signs of enough milk and when to see a health professional.
+- Library: a new text on sleep by age, naps and the night from birth to 5 years. It gives the longest sleep of the
+  night, the night wakings, the number of naps and the end of the nap as values with wide limits. It gives the
+  recommended sleep in 24 hours and says that these ranges rest on the consensus of experts.
+
+### Changed
+
+- Library: the text from NHS Best Start in Life pages is now in the app's own words. That site is all rights
+  reserved and is not under the Open Government Licence. Two development items have new wording for the same
+  facts.
+- Library: the licence line of each NHS text now says "Contains public sector information licensed under the Open
+  Government Licence v3.0" and that the text is an extract by Frecklebubby.
+- The documentation lists the licence rules of the library: NHS main website, NHS Best Start in Life, CDC, own
+  summaries and USDA WIC.
+
+### Fixed
+
+- Library: the text on weight after birth said that the NHS says a baby may cluster feed for a few days during a
+  growth spurt. That sentence came from a page that is all rights reserved. The text now cites the main NHS page
+  and the new text on growth spurts.
+
+## [0.10.3] - 2026-12-02
+
+The rules for naps and the night from 1 to 5 years now follow a review of the full papers.
+
+### Changed
+
+- The day and night plan never makes a nap shorter. From 2 years, a long or late nap with a late or short night
+  gets one note in "Steps and checks in this plan". The note says what the logs show, and that an earlier or
+  shorter nap is one thing to try (Thorpe et al. 2015, a review with evidence of low quality). Before, the plan
+  ended the nap 15 minutes earlier and named "2 hours at most, awake by 15:00" as the usual advice. These two
+  numbers are not research findings. The Raising Children Network source is removed.
+- From 2 years, the plan follows the days with a nap in the logs of the last 14 days. A nap on 8 in 10 days or
+  more is in the plan. A nap on 1 in 4 days or more is in the plan with the tag "some days", at the usual nap
+  time. A nap on fewer days is not in the plan, and it comes back when the logs show it again.
+- With a nap on some days, one note says that bedtime can be up to 30 minutes earlier on a day with no nap
+  (Lassonde et al. 2016). The plan never adds the length of a nap to the night.
+- The sleep in 24 hours counts a nap on some days by its share of the days.
+- The API row of the plan has a new field `optional`.
+- The recommended sleep at 4 to 11 months is 12 to 16 hours (American Academy of Sleep Medicine 2016). It was 12 to
+  15 hours.
+- From 3 years the plan says "A nap is included if the child has one" with the recommended sleep.
+- The typical night for the age from 2 years has the name "Night, bedtime to wake time". It is not measured sleep.
+- With few logs, the nap length for the age stays in the common range: about 1 to 2 hours from 2 to 4 years, and
+  about 1 to 1.5 hours from 4 to 5 years.
+
+### Fixed
+
+- The note for 4 to 5 years said that about 8 in 10 children have stopped napping. It now says that about 1 in 5
+  children still naps, with large differences between countries (Staton et al. 2020).
+- With no sleep norms file, the plan showed 1 nap for a baby younger than 12 months. It now shows 3 naps to 5
+  months and 2 naps from 6 to 11 months.
+
+## [0.10.2] - 2026-12-02
+
+The feeding rules of the day and night plan now follow a review of the full papers. Consensus documents and
+reviews count more than one small study.
+
+### Changed
+
+- The plan does not add a feed when the logs show a low number of feeds. The number of feeds comes from your
+  child's own logs. No source tells a parent to add one feed.
+- "At least 8 feeds in 24 hours" is a recommended floor for the first weeks only (NHS, AAP, CDC). The app applies
+  it to a baby younger than 6 weeks. It was 3 months. When the logs show fewer than 8 feeds, the page shows a check
+  text and the plan does not change. The text gives the signs of enough milk (wet nappies and weight gain) and
+  says when to see a health professional.
+- The common range for "Feeds in 24 hours" follows the age. Younger than 6 weeks: 8 to 12, with the label
+  "recommended for the first weeks". From 6 weeks to 6 months: 4 to 13, the measured range of breastfeed sessions
+  (Kent et al. 2006). From 6 months: no range.
+- When most logged feeds are bottles of formula, the range is 8 to 12 in the first month, 6 to 8 from 1 month, and
+  4 to 5 at 6 months (CDC and AAP).
+- The limit at night with no feed, for a baby younger than 4 weeks, is now "about 4 to 5 hours" (5 hours in the
+  calculation). The source is the AAP, not the CDC page.
+- A new note when the last 2 days have many more feeds than your child's usual number. The plan keeps the usual
+  day. The app names no cause and uses no age calendar: the ages of "growth spurts" are not found in studies.
+- A new note when the logs often show 3 or more feeds close together (60 minutes or less between the starts; this
+  is the app's own rule, not a research definition). The note says in which part of the day this usually is in
+  your child's logs. The plan of a child with naps and a night then shows the first feed of each such group. Both
+  notes are only for a child younger than 6 months.
+- New sources in the plan: AAP, NICE guideline NG75, Kent et al. 2006, CDC (infant formula) and three NHS pages.
+
+### Fixed
+
+- The feed that the plan adds in a long time at night (first 4 weeks) is now in the plan of a young baby. Before,
+  a later step moved it to the end of the sleep. The row says to wake the baby for this feed.
+- The range "8 to 12 feeds" showed for all babies from birth to 3 months. It now shows only in the first 6 weeks.
+
+## [0.10.1] - 2026-12-02
+
+### Changed
+
+- The day and night plan of a baby younger than 12 weeks is now a chain of cycles from the baby's usual morning
+  wake: wake, feed, awake time, sleep, and again, for 24 hours. Each length is the baby's own middle value for that
+  part of the day. Before, the plan put sleep blocks at the clock times at which the baby slept most often. The
+  times of a young baby move from day to day, so real sleeps disappeared: the plan of a baby of 7 weeks showed 4
+  hours awake at night, and feeds that belonged to no wake.
+- The feeds of that plan go where the logs show them: after a wake, before a sleep, or at the baby's usual time
+  between two feeds.
+- The small step for more sleep (a young baby): one sleep starts 15 minutes earlier (two sleeps for a large step).
+  Before, the plan added a new sleep block at a clock time. The new feed for a baby with fewer than 8 feeds is now
+  before a sleep.
+- The plan shows the day and the night as two parts, each with its own background shade and a label on the side
+  ("Day", "Night"). A sleep of the day is "Nap time" and a sleep of the night is "Night sleep", with a number when
+  there is more than one. Before, a young baby had "Sleep 1" to "Sleep 8" with no difference between day and night.
+- All times of the plan are on a grid of 15 minutes. Bedtime moves by 15 minutes in one plan (it was 20).
+- A young baby gets naps and a night block only when the logs show a night of 8 hours or more with one sleep of 5
+  hours or more in it. Before, a night of short sleeps could change the type of the plan from day to day.
+
+### Fixed
+
+- No feed of the plan is in a nap. A feed time from the logs that is in a nap moves to the nearer end of the nap.
+- When a feed and a sleep are at the same time, the plan shows the feed first.
+- A baby younger than 1 year whose logs show an awake time of two times the upper limit for the age gets a rough
+  guide with no steps, and the plan says that sleeps are possibly not logged.
+
 ## [0.10.0] - 2026-12-02
 
 ### Added

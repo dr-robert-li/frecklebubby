@@ -1,5 +1,5 @@
 {
-  "about": "Published numbers for the day and night plan (services/regime.py). The child's own logs come first; these numbers fill gaps and give the wide range that is common for the age. Minutes, except counts and shares. Clock times are minutes after midnight. low/high are the limits that the source gives (see range).",
+  "about": "Published numbers for the day and night plan (services/regime.py). The child's own logs come first; these numbers fill gaps and give the wide range that is common for the age. Minutes, except counts and shares. Clock times are minutes after midnight. low/high are the limits that the source gives (see range). The values of the source liu19 are not in this file: they are this project's own calculation from the data of Liu et al. (sleep_norms.json). Its longest sleep at night is the longest logged sleep, and the plan does not use it.",
   "sources": {
     "sadeh09": {
       "title": "Sleep and sleep ecology in the first 3 years: a web-based study (Sadeh A, Mindell JA, Luedtke K, Wiegand B. J Sleep Res 2009;18:60-73)",
@@ -98,7 +98,7 @@
       "year": 2020
     },
     "liu19": {
-      "title": "Time-Series Analysis via Low-Rank Matrix Factorization Applied to Infant-Sleep Data (Liu S, et al. 2019)",
+      "title": "This project's own calculation from the app logs of Liu et al. The paper does not give these values. The data: Time-Series Analysis via Low-Rank Matrix Factorization Applied to Infant-Sleep Data (Liu S, et al. 2019)",
       "publisher": "arXiv",
       "url": "https://arxiv.org/abs/1904.04780",
       "year": 2019
@@ -115,16 +115,65 @@
       "url": "https://doi.org/10.1136/archdischild-2014-307241",
       "year": 2015
     },
-    "rcn_naps": {
-      "title": "Toddler sleep: what to expect",
-      "publisher": "Raising Children Network (Australia)",
-      "url": "https://raisingchildren.net.au/toddlers/sleep/understanding-sleep/toddler-sleep",
+    "aap_breastfeed": {
+      "title": "How Often to Breastfeed",
+      "publisher": "American Academy of Pediatrics (HealthyChildren.org)",
+      "url": "https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-Often-to-Breastfeed.aspx",
+      "year": 2015
+    },
+    "cdc_formula": {
+      "title": "How Much and How Often to Feed Infant Formula",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/infant-toddler-nutrition/formula-feeding/how-much-and-how-often.html",
       "year": null
+    },
+    "nhs_first_days": {
+      "title": "Breastfeeding: the first few days",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding/the-first-few-days/",
+      "year": null
+    },
+    "nhs_enough_milk": {
+      "title": "Breastfeeding: is my baby getting enough milk?",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/breastfeeding-problems/enough-milk/",
+      "year": null
+    },
+    "nhs_cluster": {
+      "title": "Cluster feeding",
+      "publisher": "NHS (Best Start in Life)",
+      "url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-your-baby/cluster-feeding/",
+      "year": null
+    },
+    "nice_ng75": {
+      "title": "Faltering growth: recognition and management of faltering growth in children (NICE guideline NG75)",
+      "publisher": "National Institute for Health and Care Excellence (NICE)",
+      "url": "https://www.nice.org.uk/guidance/ng75/chapter/Recommendations",
+      "year": 2017
+    },
+    "kent06": {
+      "title": "Volume and frequency of breastfeedings and fat content of breast milk throughout the day (Kent JC, et al. Pediatrics 2006;117:e387-e395)",
+      "publisher": "Pediatrics",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16510619/",
+      "year": 2006
+    },
+    "paruthi16": {
+      "title": "Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine (Paruthi S, et al. J Clin Sleep Med 2016;12:785-786)",
+      "publisher": "Journal of Clinical Sleep Medicine",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4877308/",
+      "year": 2016
+    },
+    "lassonde16": {
+      "title": "Sleep physiology in toddlers: effects of missing a nap on subsequent night sleep (Lassonde JM, et al. Neurobiol Sleep Circadian Rhythms 2016;1:19-26)",
+      "publisher": "Neurobiology of Sleep and Circadian Rhythms",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5087974/",
+      "year": 2016
     }
   },
   "bands": [
     {
       "key": "0-3",
+      "naps": 3,
       "min_months": 0,
       "max_months": 3,
       "label": "birth to 3 months",
@@ -145,28 +194,27 @@
         "cite": "paavonen20"
       },
       "longest_night": {
-        "mean": 300,
-        "sd": 108,
+        "mean": 299,
+        "sd": 110,
+        "low": 189,
+        "high": 409,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking",
         "cite": "sadeh09"
-      },
-      "feeds_24h": {
-        "p50": 10,
-        "low": 8,
-        "high": 12,
-        "range": "the usual number for a newborn",
-        "cite": "cdc_feeds"
       },
       "notes": [
         {
-          "text": "A young baby has no fixed day and night rhythm yet. The rhythm starts at about 8 to 9 weeks and gets clearer at about 15 weeks. The times in this plan are a guide, not a target.",
+          "text": "A review of studies says that the day and night rhythm starts at about 10 to 12 weeks. The age is very different from baby to baby.",
           "cites": [
+            "galland12",
             "wong22"
           ]
         },
         {
-          "text": "Newborns feed 8 to 12 times in 24 hours, also at night. In the first weeks, do not let more than about 4 hours pass at night without a feed. Wake the baby if necessary.",
+          "text": "In the first weeks, at least 8 feeds in 24 hours is a rough guide, also at night. After the first weeks, the number of feeds is very different from baby to baby. In the first weeks, wake the baby gently for a feed when about 4 to 5 hours pass at night.",
           "cites": [
-            "cdc_feeds"
+            "nhs_first_days",
+            "cdc_feeds",
+            "aap_breastfeed"
           ]
         },
         {
@@ -179,6 +227,7 @@
     },
     {
       "key": "3-6",
+      "naps": 3,
       "min_months": 3,
       "max_months": 6,
       "label": "3 to 6 months",
@@ -190,17 +239,19 @@
         "cite": "galland12"
       },
       "night_wakes": {
-        "mean": 2.5,
-        "sd": 1.8,
-        "p50": 2,
-        "low": 0.5,
-        "high": 4.5,
-        "range": "10th and 90th percentile at 6 months",
-        "cite": "paavonen20"
+        "mean": 0.8,
+        "p50": 1,
+        "low": 0,
+        "high": 3,
+        "range": "0 to the upper limit of the meta-analysis (mean + 1.96 SD) at 3 to 6 months; p50 is the centre of the meta-analysis and the cohorts (about 1)",
+        "cite": "galland12"
       },
       "longest_night": {
-        "mean": 426,
-        "sd": 144,
+        "mean": 424,
+        "sd": 146,
+        "low": 278,
+        "high": 570,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking",
         "cite": "sadeh09"
       },
       "notes": [
@@ -220,6 +271,7 @@
     },
     {
       "key": "6-12",
+      "naps": 2,
       "min_months": 6,
       "max_months": 12,
       "label": "6 to 12 months",
@@ -231,13 +283,12 @@
         "cite": "galland12"
       },
       "night_wakes": {
-        "mean": 2.4,
-        "sd": 1.8,
-        "p50": 2,
+        "mean": 1.1,
+        "p50": 1,
         "low": 0,
-        "high": 4.5,
-        "range": "10th and 90th percentile at 8 and 12 months",
-        "cite": "paavonen20"
+        "high": 3,
+        "range": "0 to the upper limit of the meta-analysis (mean + 1.96 SD) at 7 to 11 months; p50 is the centre of the meta-analysis and the cohorts (about 1)",
+        "cite": "galland12"
       },
       "night_feeds": {
         "mean": 1.36,
@@ -250,8 +301,11 @@
         "cite": "brown15"
       },
       "longest_night": {
-        "mean": 470,
+        "mean": 471,
         "sd": 162,
+        "low": 309,
+        "high": 633,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (the mean of the bands 6 to 8 and 9 to 11 months)",
         "cite": "sadeh09"
       },
       "notes": [
@@ -297,8 +351,11 @@
         "cite": "paavonen20"
       },
       "longest_night": {
-        "mean": 530,
-        "sd": 165,
+        "mean": 532,
+        "sd": 164,
+        "low": 368,
+        "high": 696,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (the mean of the bands 12 to 17 and 18 to 23 months)",
         "cite": "sadeh09"
       },
       "nap_share": 0.96,
@@ -347,6 +404,9 @@
       "longest_night": {
         "mean": 540,
         "sd": 144,
+        "low": 396,
+        "high": 684,
+        "range": "mean ± 1 SD of the longest sleep at night with no waking (not checked again against the paper)",
         "cite": "sadeh09"
       },
       "naps": 1,
@@ -354,6 +414,9 @@
       "nap_minutes": {
         "mean": 108,
         "sd": 30,
+        "low": 60,
+        "high": 120,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -416,6 +479,9 @@
       "nap_minutes": {
         "mean": 102,
         "sd": 24,
+        "low": 60,
+        "high": 120,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -478,6 +544,9 @@
       "nap_minutes": {
         "mean": 90,
         "sd": 24,
+        "low": 60,
+        "high": 90,
+        "range": "about: this range has the mean of each study that was read",
         "cite": "iglowstein03"
       },
       "bedtime": {
@@ -498,7 +567,7 @@
       },
       "notes": [
         {
-          "text": "Most children of this age do not nap: about 8 in 10 have stopped by 4 to 5 years. Some still nap on some days.",
+          "text": "About 1 in 5 children still naps between 4 and 5 years. The differences between countries are large.",
           "cites": [
             "staton20"
           ]
@@ -513,7 +582,7 @@
     }
   ],
   "sleep_bands": {
-    "about": "Hours of sleep in 24 hours, National Sleep Foundation 2015, Table 2. rec = recommended; ok = may be appropriate (the expert panel did not agree); outside ok = not recommended.",
+    "about": "Hours of sleep in 24 hours, with any nap counted. rec = recommended; ok = may be appropriate (the expert panel did not agree); outside ok = not recommended. National Sleep Foundation 2015, Table 2, with one difference: at 4 to 11 months the recommended range is 12 to 16 hours (American Academy of Sleep Medicine 2016, and WHO 2019), so that band has its own cites.",
     "cite": "nsf15",
     "bands": [
       {
@@ -529,8 +598,12 @@
         "max_months": 12,
         "ok_low": 10,
         "rec_low": 12,
-        "rec_high": 15,
-        "ok_high": 18
+        "rec_high": 16,
+        "ok_high": 18,
+        "cites": [
+          "paruthi16",
+          "nsf15"
+        ]
       },
       {
         "min_months": 12,
@@ -551,16 +624,57 @@
     ]
   },
   "nap_limit": {
-    "about": "From about 2 years, when the night sleep suffers: a nap of 2 hours at most, awake by 15:00.",
+    "about": "The app's own trigger for one check in the plan. It is not a research finding and not advice. From from_months: the nap is longer than max_minutes or ends after latest_end, and the night (bedtime to wake time) starts after late_night_start or is shorter than short_night. The plan then shows a note. It does not change the nap. Thorpe 2015 gives the direction only: no limit for the length and no clock time.",
     "from_months": 24,
     "max_minutes": 120,
     "latest_end": 900,
     "late_night_start": 1230,
     "short_night": 600,
-    "step": 15,
     "cites": [
-      "thorpe15",
-      "rcn_naps"
+      "thorpe15"
+    ]
+  },
+  "feeding": {
+    "about": "Feeds in 24 hours, by age in days (a row applies below max_days). One feed is one session: the two breasts count as one feed. floor: low is a recommended floor for the first weeks, not a measured value; the owner of the app set its end at 6 weeks. p50: the number that the plan uses when no feeds are logged. The row from 6 weeks to 6 months is the measured range of breastfeed sessions (Kent 2006, n = 71, mean 7.9). The range 6 to 18 of that paper counts each breast, so the app does not use it. formula: for a child whose logged feeds are mostly bottles of formula (CDC and AAP).",
+    "breast": [
+      {
+        "max_days": 42,
+        "floor": true,
+        "p50": 10,
+        "low": 8,
+        "high": 12,
+        "cite": "cdc_feeds"
+      },
+      {
+        "max_days": 183,
+        "low": 4,
+        "high": 13,
+        "cite": "kent06"
+      }
+    ],
+    "formula": [
+      {
+        "max_days": 30,
+        "floor": true,
+        "p50": 10,
+        "low": 8,
+        "high": 12,
+        "cite": "cdc_formula"
+      },
+      {
+        "max_days": 183,
+        "p50": 7,
+        "low": 6,
+        "high": 8,
+        "cite": "cdc_formula"
+      },
+      {
+        "max_days": 214,
+        "p50": 5,
+        "low": 4,
+        "high": 5,
+        "cite": "cdc_formula"
+      }
     ]
   }
 }

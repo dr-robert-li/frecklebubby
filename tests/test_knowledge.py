@@ -49,7 +49,8 @@ def family(s) -> Family:
     ("when can I start solids", "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/"),
     ("safe sleep position", "https://www.cdc.gov/sudden-infant-death/sleep-safely/"),
     ("how much formula should my baby drink", "https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/bottle-feeding/"),
-    ("how long should a 4 month old sleep", "https://aasm.org/"),
+    # Two files give the AASM hours: the AASM summary and the file on sleep by age (its address is the review).
+    ("how long should a 4 month old sleep", ("https://aasm.org/", "https://doi.org/10.1016/j.smrv.2011.06.001")),
 ])
 async def test_search_relevance(client, question, url):
     await make_family(client)
@@ -59,6 +60,9 @@ async def test_search_relevance(client, question, url):
     assert any(h["url"].startswith(url) for h in hits[:3]), [h["url"] for h in hits[:3]]
     if "nappies" in question:
         assert any("6 wet nappies a day" in h["text"] for h in hits)
+    if "4 month old sleep" in question:
+        assert any("12 to 16 hours" in h["text"] for h in hits[:3])
+        assert any(h["url"].startswith("https://aasm.org/") for h in hits)
     s.close()
 
 

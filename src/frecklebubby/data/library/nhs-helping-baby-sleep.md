@@ -2,7 +2,7 @@
 title: "Helping your baby to sleep"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2025
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

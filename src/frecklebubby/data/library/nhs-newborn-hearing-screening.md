@@ -2,7 +2,7 @@
 title: "Newborn hearing screening"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/baby/newborn-screening/hearing-test/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Extract by Frecklebubby."
 year: 2026
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0."

@@ -51,15 +51,19 @@ def plan_text(r: dict) -> str:
              "age": "typical values for the age (no logs)"}[r["basis"]]
     lines = [f"Plan for one typical 24 hours (age: {r['age_band']}; start point: {basis}):"]
     if r["mode"] == "rhythm":
-        lines.append("A young baby with no fixed day and night: the sleep blocks are the hours of usual sleep.")
+        lines.append("A baby younger than 4 months with no long night in the logs: one typical day as a chain from the usual "
+                     "morning wake (wake, awake time, sleep, and again). The lengths are the baby's usual values. "
+                     "The times are a guide.")
     for x in r["schedule"]:
         change = f" [small change in this plan: {x['change']}]" if x["change"] else ""
-        lines.append(f"- {x['time']}{'-' + x['end'] if x['end'] else ''} {x['label']}{change}")
+        some = " (on some days only)" if x.get("optional") else ""
+        lines.append(f"- {x['time']}{'-' + x['end'] if x['end'] else ''} {x['label']}{some}{change}")
     if r["nudges"]:
         lines += ["Small steps toward best practice in this plan:"] + [f"- {n['text']}" for n in r["nudges"]]
+    lines.append("The plan has no feed times: the baby feeds at signs of hunger. Do not give clock times for feeds.")
     lines.append("Facts:")
     for f in r["facts"]:
-        common = f"; common for the age: {f['common']}" if f["common"] else ""
+        common = f"; {f['range_label'].lower()}: {f['common']}" if f["common"] else ""
         lines.append(f"- {f['label']}: {f['value']}{common}")
     lines += ["Notes from the app:"] + [f"- {n['text']}" for n in r["notes"]]
     return "\n".join(lines)

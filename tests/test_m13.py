@@ -203,6 +203,19 @@ async def test_no_source_topics(client, fake_llm, question, topic):
         assert "Do not give an age or a time for it." in fake_llm.requests[-1]["messages"][-1]["content"]
 
 
+async def test_growth_spurt_question_gets_the_library_file(client, fake_llm):
+    # The answer starts with the "no source" line. The model also gets the file that says the ages are not in studies.
+    h, cid = await make_family(client)
+    fake_llm.replies.append("The ages are not found in studies [1].")
+    r = await client.post(f"{API}/children/{cid}/assistant/chat", headers=h,
+                          json={"message": "when are the growth spurts?"})
+    text_ = "".join(d["text"] for e, d in sse_events(r.text) if e == "token")
+    assert text_.startswith("I have no source on the ages of growth spurts.")
+    prompt = fake_llm.requests[-1]["messages"][-1]["content"]
+    assert "Frequent feeding, cluster feeding and growth spurts" in prompt
+    assert "These ages are not found in studies." in prompt
+
+
 def test_band_message_names_2_or_3_things(env):
     env.setenv("BUNDLED_DATA_DIR", str(PACKAGE_DATA))  # the real CDC catalog
     get_settings.cache_clear()

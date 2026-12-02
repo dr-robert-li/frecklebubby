@@ -2,7 +2,7 @@
 title: "NHS vaccinations and when to have them (birth to 5 years, pointer only)"
 publisher: "NHS (nhs.uk)"
 url: "https://www.nhs.uk/vaccinations/nhs-vaccinations-and-when-to-have-them/"
-licence: "Open Government Licence v3.0"
+licence: "Contains public sector information licensed under the Open Government Licence v3.0. Adapted by Frecklebubby: table rows are set out as lines."
 year: 2023
 retrieved: "2026-11-20"
 attribution: "Contains public sector information licensed under the Open Government Licence v3.0. Table rows set out as lines by Frecklebubby; the words are the NHS words."
