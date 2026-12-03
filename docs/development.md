@@ -50,8 +50,12 @@ for all projects.
 The pictures in `docs/screenshots/` are copies of files in `e2e/recordings/<milestone>/screens/`. They have the
 size of the phone screen in the tests (1082 x 2202).
 
-What the tests do not prove yet: a carer invite and a refused email with a real Clerk account, push notifications on a real phone (headless Chromium has no push service), and import from a real Huckleberry
-account.
+What the tests do not prove yet: a carer invite and a refused email with a real Clerk account, and push
+notifications on a real phone (headless Chromium has no push service).
+
+Keep in sync with a real Huckleberry account has a test by hand only (3 December 2026): the import, the stored
+sign-in and the automatic runs. The automatic tests use the fake account. An edit or a deletion in the real
+Huckleberry is not tested.
 
 ## Tablet Mode (the wide layout)
 

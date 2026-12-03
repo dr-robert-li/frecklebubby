@@ -91,6 +91,8 @@ class Entry(Base):
     source: Mapped[str] = mapped_column(String, default="app")
     created_by: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
     external_id: Mapped[str | None] = mapped_column(String, unique=True)
+    # An imported entry that was edited here: the values of the last import. The sync then leaves the entry alone.
+    imported: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
@@ -215,6 +217,37 @@ class SupportReport(Base):
     created_at: Mapped[datetime] = _created()
     days: Mapped[int] = mapped_column(Integer)
     payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+
+
+class HbAccount(Base):
+    """The Huckleberry account a family keeps in sync. `token` is encrypted; there is no password."""
+    __tablename__ = "hb_account"
+    id: Mapped[int] = _id()
+    family_id: Mapped[int] = mapped_column(ForeignKey("family.id", ondelete="CASCADE"), unique=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    token: Mapped[str] = mapped_column(Text)
+    timezone: Mapped[str] = mapped_column(String)
+    children: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)  # Huckleberry child id -> child id
+    every_hours: Mapped[int] = mapped_column(Integer, default=1)
+    lookback_hours: Mapped[int] = mapped_column(Integer, default=72)
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    error: Mapped[str | None] = mapped_column(Text)  # set = the sync is stopped until the next sign-in
+    created_at: Mapped[datetime] = _created()
+
+
+class HbClash(Base):
+    """A Huckleberry row that was not imported because it clashes with an entry here. No decision = on the review
+    list. Decision "mine" = the row stays out (also for an imported entry that was deleted here)."""
+    __tablename__ = "hb_clash"
+    id: Mapped[int] = _id()
+    family_id: Mapped[int] = mapped_column(ForeignKey("family.id", ondelete="CASCADE"), index=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("child.id", ondelete="CASCADE"))
+    external_id: Mapped[str] = mapped_column(String, unique=True)
+    kind: Mapped[str] = mapped_column(String)  # double | edited | deleted
+    entry_id: Mapped[int | None] = mapped_column(ForeignKey("entry.id", ondelete="CASCADE"))
+    theirs: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    decision: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = _created()
 
 
 class ImportJob(Base):

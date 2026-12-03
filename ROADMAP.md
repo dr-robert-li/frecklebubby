@@ -3,13 +3,16 @@
 This file lists the work that is planned, and the state of work that is in progress. The order is the planned order.
 Released work is in [CHANGELOG.md](CHANGELOG.md).
 
-State on 23 November 2026:
+State on 3 December 2026:
 
 | Item | State |
 |---|---|
 | 1. Localisation, first language: Simplified Chinese | Not started. Two decisions are open. |
 | 2. Cry recordings as a labelled dataset | The app part is released (0.9.0). The plug-in runs on the server of the owner. The training pipeline is not started. |
-| 3. Tablet Mode: a wide layout for large screens | Step 1 is released in 0.10.0. Step 2 (the dashboard view) is not started. |
+| 3. Tablet Mode: a wide layout for large screens | Complete. Released in 0.10.0. The dashboard view is an idea for later, with no date. |
+| 4. Local sign-in: accounts on your own server | Not started. Added on 3 December 2026. |
+| 5. A mode with no AI: a small install | Not started. Added on 3 December 2026. |
+| 6. Home Assistant | Not started. Added on 3 December 2026. |
 
 ## 1. Localisation, first language: Simplified Chinese
 
@@ -160,9 +163,84 @@ Task list, step 1 (the wide layout). Released in 0.10.0.
 - [x] 12. **Docs.** New screenshots, a page in `docs/`, the README, the landing page and the changelog.
 - [x] 13. **Release 0.10.0.** The full release procedure, with the private image and the live check.
 
-To do, step 2 (the dashboard view), release 0.11.0:
+Tablet Mode is complete. The wide layout is in use on the server of the owner.
+
+An idea for later, with no date (the dashboard view, step 2 in the list above):
 
 - A view with large text that a person can read from a distance: the timers that run, the time since the last
   feed, nappy and sleep, and the next sleep of the plan.
 - The screen stays on (the Screen Wake Lock function of the browser), and the data updates with no touch.
 - A dark variant for the night, so that the screen does not light the room.
+
+## 4. Local sign-in: accounts on your own server
+
+Today a server has two sign-in modes. `AUTH_MODE=clerk` needs an account with Clerk, an external service.
+`AUTH_MODE=dev` has no sign-in and is only for tests. A person who hosts the app at home has no good option:
+the data stays on the server, but the sign-in does not.
+
+To do:
+
+- A third mode, `AUTH_MODE=local`. The server keeps the accounts: an email address or a name, and a password.
+- The first person who opens a new server makes the owner account. After that, a person joins only by invite,
+  as today.
+- Passwords are stored as a hash with a slow function (argon2id). A limit on wrong passwords, like the limit on
+  bad tokens of today.
+- A session that stays signed in on a device, and a sign-out of all devices.
+- A way to set a new password without email: a command on the server makes a link for one use.
+- The MCP server and the REST API work in this mode (tokens for each user, as today).
+- Docs: `docs/sign-in.md`, `.env.example` and the quick start. Tests for each of the points above.
+
+Open decisions:
+
+- **The default for a new install.** `local` makes the quick start short and needs no external account. The hosted
+  server stays on `clerk`.
+- **A move between modes.** If a server can change from `clerk` to `local` and keep its users, or not.
+- **Passkeys.** In the first release or later.
+
+## 5. A mode with no AI: a small install
+
+The install of today starts a model server and downloads a model of about 5 GB. The app works when the model
+is not there, but the screens still show the assistant, and the compose file always starts the model server.
+A person with a small computer (for example a Raspberry Pi) wants only the tracker.
+
+To do:
+
+- One setting, `AI=false`. The model server is not started and no model is downloaded.
+- With this setting the app hides the parts that need a model: the chat, the "What happened?" field for plain
+  words, the voice commands and the insights that the model writes.
+- The parts that use no model stay: all tracking, timers, history, reports, reminders, the import, and the day and
+  night plan (it is calculated, not written by a model). The sleep plan in words is hidden.
+- The cry helper: find out which parts need the language model and which only need the sound model.
+- A small compose file, or a compose profile for the model server, so that the quick start has one command for
+  each of the two installs.
+- Measure the memory and the disk space of the small install and write the numbers in the README.
+- A test that the app with `AI=false` makes no request to a model server.
+
+Open decisions:
+
+- **Voice without the assistant.** Voice commands need the speech model (about 500 MB) and the language model.
+  A possible later step: speech to text for notes only.
+
+## 6. Home Assistant
+
+Many people who host their own apps use Home Assistant. They want the data of the baby on their dashboards and
+in their automations: a light that goes on at the next feed, a button next to the changing table that logs a nappy.
+
+To do:
+
+- A custom integration, installed through HACS. It uses the REST API with a token of one user.
+- Sensors for each child: the time and the details of the last feed, sleep, nappy and each other type, the timers
+  that run, the totals of today, and the next sleep of the plan.
+- Services to log an entry and to start or stop a timer. Then a button, a voice assistant or an automation can
+  log.
+- Events for a new entry and for a seat warning, so that an automation can start from them.
+- Find out what the REST API lacks for this (for example one request that gives the state of all types) and add
+  it to the app.
+- Docs with example dashboards and automations.
+
+Open decisions:
+
+- **Where the integration lives.** A second repository is usual for HACS.
+- **An add-on.** An add-on installs the app from inside Home Assistant OS. It depends on item 5, because most of
+  those computers are small. It is a later step.
+- **The order of items 4, 5 and 6.** Recommended: 4, then 5, then 6. Each item makes the next more useful.

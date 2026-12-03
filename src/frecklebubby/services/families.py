@@ -178,6 +178,8 @@ def _purge_family(s: Session, family_id: int) -> None:
     """Delete the family and all its rows. The foreign keys cascade from family and child; the search rows
     (kb_chunk, no foreign key) and the members' tokens and push subscriptions go here. The caller commits.
     The app keeps no family files on disk (uploads are stored as search rows only), so there is no file step."""
+    # the key of the Huckleberry sync of this family
+    (get_settings().data_dir / "keys" / "huckleberry" / f"{family_id}.key").unlink(missing_ok=True)
     from ..importer.huckleberry import _recover
     from ..knowledge.store import delete_sources
 

@@ -10,7 +10,7 @@ Log the day, see the patterns, and ask an assistant that shows its sources.
 Your data stays on your server.
 
 [![CI](https://github.com/dr-robert-li/frecklebubby/actions/workflows/ci.yml/badge.svg)](https://github.com/dr-robert-li/frecklebubby/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.10.8-e88fa6)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.11.0-e88fa6)](CHANGELOG.md)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-7fb8a4)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-6c9bd2)](pyproject.toml)
 
@@ -73,7 +73,7 @@ Your data stays on your server.
 - Has Tablet Mode: on a tablet on its side, a laptop or a desktop computer, the app uses the full width. Home
   shows the tiles with panels next to them: today, the day and night plan, the last 7 days with the insights, and
   the assistant. You select the panels and their order. A phone and a tablet in portrait keep the phone layout.
-- Imports your data from another baby tracker app, once or as often as you like (see [Operations](docs/operations.md)).
+- Imports your data from another baby tracker app, once or as often as you like. It can also keep one way in sync while you use the two apps (see [Operations](docs/operations.md)).
 
 <div align="center">
 

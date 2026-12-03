@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     allowed_emails: str = ""
     # M17: operators (comma list). Set = the server is invite only and the operators get Settings > Server access.
     operator_emails: str = ""
+    sync_key: str = ""  # encrypts the Huckleberry sign-in token of "keep in sync"; empty = a key file for each family in DATA_DIR/keys
     data_dir: Path = Path("./data")
     # Bundled data files (growth tables, milestones). Tests point this at small fixtures.
     bundled_data_dir: Path = PACKAGE_DATA
