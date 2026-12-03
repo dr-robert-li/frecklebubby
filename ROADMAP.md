@@ -3,13 +3,13 @@
 This file lists the work that is planned, and the state of work that is in progress. The order is the planned order.
 Released work is in [CHANGELOG.md](CHANGELOG.md).
 
-State on 23 November 2026:
+State on 3 December 2026:
 
 | Item | State |
 |---|---|
 | 1. Localisation, first language: Simplified Chinese | Not started. Two decisions are open. |
 | 2. Cry recordings as a labelled dataset | The app part is released (0.9.0). The plug-in runs on the server of the owner. The training pipeline is not started. |
-| 3. Tablet Mode: a wide layout for large screens | Step 1 is released in 0.10.0. Step 2 (the dashboard view) is not started. |
+| 3. Tablet Mode: a wide layout for large screens | Complete. Released in 0.10.0. The dashboard view is an idea for later, with no date. |
 | 4. Local sign-in: accounts on your own server | Not started. Added on 3 December 2026. |
 | 5. A mode with no AI: a small install | Not started. Added on 3 December 2026. |
 | 6. Home Assistant | Not started. Added on 3 December 2026. |
@@ -163,7 +163,9 @@ Task list, step 1 (the wide layout). Released in 0.10.0.
 - [x] 12. **Docs.** New screenshots, a page in `docs/`, the README, the landing page and the changelog.
 - [x] 13. **Release 0.10.0.** The full release procedure, with the private image and the live check.
 
-To do, step 2 (the dashboard view), release 0.11.0:
+Tablet Mode is complete. The wide layout is in use on the server of the owner.
+
+An idea for later, with no date (the dashboard view, step 2 in the list above):
 
 - A view with large text that a person can read from a distance: the timers that run, the time since the last
   feed, nappy and sleep, and the next sleep of the plan.
