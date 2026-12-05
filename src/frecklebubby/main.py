@@ -69,9 +69,12 @@ async def _spa(request: Request):
     if path.startswith(("api/", "mcp")) or not index.is_file():
         return JSONResponse({"detail": "Not found."}, 404)
     file = (STATIC / path).resolve()
+    # Hashed build files never change. All other files (the app page, sw.js) must be checked with the server each
+    # time: with no header, a browser shows an old copy of the page.
     if path and file.is_file() and file.is_relative_to(STATIC.resolve()):
-        return FileResponse(file)
-    return FileResponse(index)
+        fixed = path.startswith("_app/immutable/")
+        return FileResponse(file, headers={"Cache-Control": "public, max-age=31536000, immutable" if fixed else "no-cache"})
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 def create_app(scheduler: bool = True) -> FastAPI:
