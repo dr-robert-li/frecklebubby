@@ -7,7 +7,8 @@
 	import { dev } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, ApiError, devUser, initAuth, mountSignIn, setDevUser, signOut } from '#lib/api.ts';
+	import { untrack } from 'svelte';
+	import { api, ApiError, devUser, initAuth, mountSignIn, setDevUser, signOut, unmountSignIn } from '#lib/api.ts';
 	import { app, child, loadMe, refresh, selectChild } from '#lib/app.svelte.ts';
 	import { ageText, prefs } from '#lib/format.svelte.ts';
 	import Icon from '#lib/Icon.svelte';
@@ -69,7 +70,9 @@
 	}
 
 	$effect(() => {
-		start();
+		// untrack: start() writes and reads state. With tracking the effect ran again, the app started two times and
+		// made two Clerk instances. The sign-in form of the first one then loaded the page again at each new token.
+		untrack(start);
 		const tick = setInterval(() => (app.now = Date.now()), 1000);
 		// shortcut: poll every 15 s for other carers' changes; move to SSE if the server load matters.
 		const poll = setInterval(() => document.visibilityState === 'visible' && refresh(), 15000);
@@ -86,7 +89,10 @@
 	});
 
 	$effect(() => {
-		if (phase === 'signin' && signInNode) mountSignIn(signInNode);
+		const node = signInNode;
+		if (phase !== 'signin' || !node) return;
+		mountSignIn(node);
+		return () => unmountSignIn(node);
 	});
 
 	function seen() {

@@ -66,6 +66,10 @@ export function mountSignIn(node: HTMLDivElement) {
 	clerk?.mountSignIn(node);
 }
 
+export function unmountSignIn(node: HTMLDivElement) {
+	clerk?.unmountSignIn(node);
+}
+
 export async function signOut() {
 	await clerk?.signOut();
 	location.href = '/';

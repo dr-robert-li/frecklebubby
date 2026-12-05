@@ -6,6 +6,18 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-05
+
+### Fixed
+
+- With Clerk sign-in, the app loaded again each 45 seconds: the sign-in page showed for a moment, then the app
+  came back. The start code of the app ran two times on each page load and made two Clerk instances. The sign-in
+  form of the first one stayed active and loaded the page again each time Clerk got a new token. The start code
+  now runs one time, and the sign-in form is removed after the sign-in.
+- The app page and `sw.js` now have the header `Cache-Control: no-cache`. Before, they had no header, and a
+  browser could show an old copy of the page with no request to the server. The build files with a hash in the
+  name are now kept for one year.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added
